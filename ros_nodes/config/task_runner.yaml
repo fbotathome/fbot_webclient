@@ -13,7 +13,7 @@ steps_package: fbot_behavior
 start_gap_s: 2  # Start all: delay between one component and the next
 
 components:
-  boris: {name: BORIS body (base, sensors, navigation, neck), package: fbot_bringup, launch: boris.launch.py}
+  boris: {name: "BORIS body (base, sensors, navigation, neck)", package: fbot_bringup, launch: boris.launch.py}
   manipulator: {name: Manipulator, package: fbot_bringup, launch: manipulator.launch.py}
   world: {name: World poses, package: fbot_bringup, launch: world.launch.py}
   camera: {name: Camera, package: fbot_bringup, launch: camera.launch.py}
