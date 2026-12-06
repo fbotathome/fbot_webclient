@@ -3,7 +3,7 @@ import {
   subscribeToFaceEmotion,
 } from "../ros/connection.js";
 
-export const EMOTIONS = Object.freeze([
+const EMOTIONS = Object.freeze([
   "happy",
   "sad",
   "neutral",
