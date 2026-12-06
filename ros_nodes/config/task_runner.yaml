@@ -13,14 +13,10 @@ steps_package: fbot_behavior
 start_gap_s: 2  # Start all: delay between one component and the next
 
 components:
-  description: {name: Description, package: fbot_bringup, launch: description.launch.py}
+  boris: {name: BORIS body (base, sensors, navigation, neck), package: fbot_bringup, launch: boris.launch.py}
   manipulator: {name: Manipulator, package: fbot_bringup, launch: manipulator.launch.py}
-  navigation: {name: Navigation, package: fbot_bringup, launch: navigation.launch.py}
-  navigation_map: {name: Navigation (map select), package: fbot_navigation, launch: select_navigation.launch.py}
-  slam: {name: SLAM, package: fbot_navigation, launch: slam.launch.py}
   world: {name: World poses, package: fbot_bringup, launch: world.launch.py}
   camera: {name: Camera, package: fbot_bringup, launch: camera.launch.py}
-  neck: {name: Neck, package: fbot_bringup, launch: neck.launch.py}
   face_recognition: {name: Face recognition, package: fbot_bringup, launch: face_recognition.launch.py}
   hotword: {name: Hotword detector, package: fbot_bringup, launch: hotword_detector.launch.py}
   moondream: {name: Moondream objects, package: fbot_recognition, launch: moondream_object_recognition.launch.py}
@@ -42,12 +38,10 @@ tasks:
   receptionist:
     name: Receptionist
     components:
-      - description: {arm_z_position: "0.23"}
+      - boris: {use_navigation: "true", use_neck: "true"}
       - manipulator: {arm_type: "xarm6"}
-      - navigation
       - world: {config_file_name: "receptionist_poses"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - face_recognition: {use_remote: "false", use_realsense: "false", use_femtobolt: "false"}
       - yolov8: {use_remote: "false", use_realsense: "false", use_femtobolt: "false"}
       - tts: {use_remote: "false"}
@@ -61,12 +55,10 @@ tasks:
   storing_groceries:
     name: Storing Groceries
     components:
-      - description: {arm_z_position: "0.23"}
+      - boris: {use_navigation: "true", use_navigation_rviz: "false", use_neck: "true"}
       - manipulator: {arm_type: "xarm6"}
-      - navigation: {use_navigation_rviz: "false"}
       - world: {config_file_name: "storing_groceries_poses"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - yolov8: {use_remote: "true", use_realsense: "false", use_femtobolt: "false"}
       - tts: {use_remote: "false"}
       - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/storing_groceries.rviz"]}
@@ -77,12 +69,10 @@ tasks:
   clean_the_table:
     name: Clean the Table
     components:
-      - description: {arm_z_position: "0.23"}
+      - boris: {use_navigation: "true", use_navigation_rviz: "true", use_neck: "true"}
       - manipulator: {arm_type: "xarm6"}
-      - navigation: {use_navigation_rviz: "true"}
       - world: {config_file_name: "pose_clean_the_table"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - yolov8: {use_remote: "false", use_realsense: "false", use_femtobolt: "false"}
       - tts: {use_remote: "true"}
     steps:
@@ -91,12 +81,10 @@ tasks:
   clean_up:
     name: Clean Up
     components:
-      - description: {arm_z_position: "0.23"}
+      - boris: {use_navigation: "true", use_navigation_rviz: "false", use_neck: "true"}
       - manipulator: {arm_type: "xarm6"}
-      - navigation: {use_navigation_rviz: "false"}
       - world: {config_file_name: "clean_up_poses"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - yolov8: {use_remote: "true", use_realsense: "false", use_femtobolt: "false"}
       - tts: {use_remote: "false"}
       - riva_stt: {use_remote: "false"}
@@ -108,10 +96,8 @@ tasks:
   pick_and_place:
     name: Pick and Place
     components:
-      - description: {arm_z_position: "0.42"}
-      - navigation_map: {use_rviz: "false", map_file: "arena_1.yaml"}
+      - boris: {use_navigation: "true", map_file: "arena_1.yaml", use_navigation_rviz: "false", use_neck: "true"}
       - world: {config_file_name: "pick_place_poses"}
-      - neck
       - yolov8: {use_remote: "true", use_realsense: "false", use_femtobolt: "false"}
       - tts: {use_remote: "false"}
       - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/storing_groceries.rviz"]}
@@ -122,12 +108,10 @@ tasks:
   mor:
     name: Manipulation & Object Recognition
     components:
-      - description: {arm_z_position: "0.23"}
+      - boris: {use_navigation: "true", use_navigation_rviz: "false", use_neck: "true"}
       - manipulator: {arm_type: "xarm6"}
-      - navigation: {use_navigation_rviz: "false"}
       - world: {config_file_name: "mor_poses"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - yolov8: {use_remote: "true", use_realsense: "false", use_femtobolt: "false"}
       - tts: {use_remote: "false"}
       - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/storing_groceries.rviz"]}
@@ -138,12 +122,10 @@ tasks:
   gpsr:
     name: GPSR (agent)
     components:
-      - description: {arm_z_position: "0.23"}
+      - boris: {use_navigation: "true", use_neck: "true"}
       - manipulator: {arm_type: "xarm6"}
-      - navigation
       - world: {config_file_name: "pose_gpsr"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - tts: {use_remote: "false"}
       - hotword
       - riva_stt: {use_remote: "false"}
@@ -156,11 +138,9 @@ tasks:
   gpsr_3cmd:
     name: GPSR (3 commands)
     components:
-      - description: {arm_z_position: "0.42"}
-      - navigation_map: {map_file: "arena_2.yaml"}
+      - boris: {use_navigation: "true", map_file: "arena_2.yaml", use_neck: "true"}
       - world: {config_file_name: "pose_gpsr_arena3"}
       - camera: {use_remote: "true", use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - tts: {use_remote: "false"}
       - vlm_direct
       - yolo_tracker: {use_remote: "true", use_realsense: "false", use_femtobolt: "true"}
@@ -172,12 +152,10 @@ tasks:
   egpsr:
     name: EGPSR
     components:
-      - description: {arm_z_position: "0.23"}
+      - boris: {use_navigation: "true", use_neck: "true"}
       - manipulator: {arm_type: "xarm6"}
-      - navigation
       - world: {config_file_name: "egpsr_poses"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - tts: {use_remote: "false"}
       - yolo_tracker: {use_remote: "false", use_realsense: "false", use_femtobolt: "false"}
       - riva_stt: {use_remote: "false"}
@@ -189,12 +167,10 @@ tasks:
   help_me_carry:
     name: Help Me Carry
     components:
-      - description: {arm_z_position: "0.23"}
+      - boris: {use_navigation: "true", use_neck: "true"}
       - manipulator: {arm_type: "xarm6"}
-      - navigation
       - world: {config_file_name: "help_me_carry"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - tts: {use_remote: "true"}
       - yolo_tracker: {use_remote: "true", use_realsense: "false", use_femtobolt: "false"}
       - hotword
@@ -205,10 +181,8 @@ tasks:
   restaurant:
     name: Restaurant
     components:
-      - description: {arm_z_position: "0.23"}
-      - navigation: {use_navigation_rviz: "false"}
+      - boris: {use_navigation: "true", use_navigation_rviz: "false", use_neck: "true"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - yolo_tracker: {use_remote: "false", use_realsense: "false", use_femtobolt: "false"}
       - tts: {use_remote: "false"}
       - riva_stt: {use_remote: "false"}
@@ -220,10 +194,8 @@ tasks:
   restaurant_mapless:
     name: Restaurant (mapless)
     components:
-      - description: {arm_z_position: "0.23"}
-      - slam: {use_rviz_slam: "false"}
+      - boris: {use_navigation: "true", use_slam: "true", use_navigation_rviz: "false", use_neck: "true"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - yolo_tracker: {use_remote: "true", use_realsense: "false", use_femtobolt: "false"}
       - tts: {use_remote: "false"}
       - hotword: {hotword_config_file: "fbot_hotword_restaurant.yaml"}
@@ -234,9 +206,8 @@ tasks:
   inspection:
     name: Inspection
     components:
-      - navigation_map: {use_rviz: "false", map_file: "arena_1.yaml"}
+      - boris: {use_navigation: "true", map_file: "arena_1.yaml", use_navigation_rviz: "false", use_neck: "true"}
       - world: {config_file_name: "pose_inspection"}
-      - neck
       - tts: {use_remote: "false"}
       - hotword
     steps:
@@ -246,11 +217,9 @@ tasks:
   personal_recognition:
     name: Personal Recognition
     components:
-      - description: {arm_z_position: "0.23"}
-      - navigation
+      - boris: {use_navigation: "true", use_neck: "true"}
       - world: {config_file_name: "personal_pose"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - tts: {use_remote: "false"}
       - hotword: {hotword_config_file: "fbot_hotword_personal.yaml"}
       - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/receptionist.rviz"]}
@@ -261,11 +230,9 @@ tasks:
   navigation_follow:
     name: Navigation Follow
     components:
-      - description: {arm_z_position: "0.23"}
-      - navigation
+      - boris: {use_navigation: "true", use_neck: "true"}
       - world: {config_file_name: "pose_navigation_follow"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - tts: {use_remote: "false"}
       - yolo_tracker: {use_remote: "true", use_realsense: "false", use_femtobolt: "false"}
       - hotword
@@ -277,11 +244,9 @@ tasks:
   hri:
     name: HRI
     components:
-      - description: {arm_z_position: "0.23"}
-      - navigation_map: {use_rviz: "false", map_file: "arena_1.yaml"}
+      - boris: {use_navigation: "true", map_file: "arena_1.yaml", use_navigation_rviz: "false", use_neck: "true"}
       - world: {config_file_name: "hri_arena1"}
       - camera: {use_realsense: "false", use_femtobolt: "true", use_remote: "true"}
-      - neck
       - tts: {use_remote: "false"}
       - hotword: {hotword_config_file: "fbot_hotword_personal.yaml"}
       - yolo_tracker: {use_remote: "true", use_realsense: "false", use_femtobolt: "true"}
@@ -296,11 +261,9 @@ tasks:
   laundry:
     name: Laundry
     components:
-      - description: {arm_z_position: "0.23"}
-      - navigation_map: {map_file: "arena_3.yaml", use_rviz: "true"}
+      - boris: {use_navigation: "true", map_file: "arena_3.yaml", use_navigation_rviz: "true", use_neck: "true"}
       - world: {config_file_name: "pose_gpsr_arena3"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - yolov8: {use_remote: "false", use_realsense: "false", use_femtobolt: "false"}
       - tts: {use_remote: "false"}
     steps:
@@ -310,7 +273,7 @@ tasks:
   quiz:
     name: Quiz
     components:
-      - neck
+      - boris: {use_neck: "true"}
       - vlm_direct: {vlm_api_model: "ollama/gemma3:4b", vlm_api_host: "http://192.168.4.102:11434"}
       - tts: {use_remote: "false"}
       - riva_stt: {use_remote: "false"}
@@ -321,12 +284,10 @@ tasks:
   final:
     name: Final
     components:
-      - description: {arm_z_position: "0.23"}
+      - boris: {use_navigation: "true", use_neck: "true"}
       - manipulator: {arm_type: "xarm6"}
-      - navigation
       - world: {config_file_name: "pose_gpsr"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - neck
       - tts: {use_remote: "false"}
       - hotword
       - vlm_direct: {vlm_api_model: "gemini/gemini-2.5-flash", vlm_api_host: "http://192.168.4.102:11434"}
