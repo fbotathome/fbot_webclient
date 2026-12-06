@@ -27,6 +27,13 @@ sleep 2
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 
+WS_SETUP=${WS_SETUP:-$(dirname "$(dirname "$PROJECT_DIR")")/install/setup.bash}
+if [ -f "$WS_SETUP" ]; then
+  source "$WS_SETUP"
+else
+  echo "WARNING: $WS_SETUP not found; Tasks and Pick need the workspace built (colcon build)."
+fi
+
 if [ -z "$RMW_IMPLEMENTATION" ] && ros2 pkg prefix rmw_zenoh_cpp >/dev/null 2>&1; then
   export RMW_IMPLEMENTATION=rmw_zenoh_cpp
 fi
@@ -113,8 +120,7 @@ LOGS_PID=$!
 python3 "$PROJECT_DIR/ros_nodes/bagRecorder.py" --http-port "$BAG_PORT" &
 BAG_PID=$!
 
-# Runs fbot_behavior bringups and tasks (ros_nodes/config/task_runner.yaml); needs the
-# workspace sourced (~/fbot_ws/install/setup.bash) before this script.
+# Runs fbot_behavior bringups and tasks (ros_nodes/config/task_runner.yaml).
 python3 "$PROJECT_DIR/ros_nodes/taskRunner.py" &
 TASKS_PID=$!
 
