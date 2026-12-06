@@ -726,6 +726,23 @@ button.dash-card-button[aria-expanded="true"] {
   border-right: 1px solid var(--line-soft);
 }
 
+.dash-health-sensors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  flex: 1 1 560px;
+  min-width: 0;
+}
+
+.dash-health-sensors .dash-sensor {
+  display: flex;
+  min-width: 0;
+}
+
+.dash-sensor-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .dash-chip,
 .dash-sensor {
   display: inline-flex;
@@ -741,7 +758,7 @@ button.dash-card-button[aria-expanded="true"] {
 }
 
 .dash-chip-label { color: var(--sidebar-muted); }
-.dash-chip-value { font-weight: 600; }
+.dash-chip-value { font-weight: 600; font-variant-numeric: tabular-nums; }
 .dash-chip--ok .dash-chip-value { color: #4caf50; }
 .dash-chip--warn .dash-chip-value { color: #ffb300; }
 .dash-chip--bad {
@@ -768,6 +785,9 @@ button.dash-sensor:hover { border-color: var(--line); }
 }
 
 .dash-sensor-hz {
+  margin-left: auto;
+  min-width: 8ch;
+  text-align: right;
   color: var(--sidebar-muted);
   font-variant-numeric: tabular-nums;
 }
