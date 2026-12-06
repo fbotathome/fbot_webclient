@@ -347,14 +347,25 @@ class TaskRunner(Node):
             raise ValueError(f"Unknown task '{task_id}'")
         if self._queue:
             raise ValueError("Start all is already in progress")
-        items = []
+        items, clashes = [], []
+        listed = {entry["id"] for entry in task["components"]}
+        for key, proc in self._procs.items():
+            other = self._tasks.get(proc.get("task"))
+            if proc["kind"] == "component" and proc["component"] not in listed and other and other is not task:
+                clashes.append(f"{proc['label']} (from {other['name']})")
         for entry in task["components"]:
             cid = entry["id"]
-            if (not self._components[cid].get("autostart", True) or f"c:{cid}" in self._procs
+            given = args_by_component.get(cid)
+            args = _clean_args(given) if given is not None else dict(entry["args"])
+            proc = self._procs.get(f"c:{cid}")
+            if proc and proc.get("args") != args:
+                clashes.append(f"{proc['label']} (running with other arguments)")
+            if (not self._components[cid].get("autostart", True) or proc
                     or self._installed["components"].get(cid)):
                 continue  # not installed ones are flagged on the page; starting them would only fail
-            given = args_by_component.get(cid)
-            items.append((cid, _clean_args(given) if given is not None else dict(entry["args"])))
+            items.append((cid, args))
+        if clashes:
+            raise ValueError(f"Stop or restart first: {', '.join(clashes)}")
         if not items:
             self._say("Every component of this task is already running or not installed")
             return
