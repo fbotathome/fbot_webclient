@@ -1,4 +1,4 @@
-import { subscribeCameraInfo, callGetPublishers } from "../ros/connection.js";
+import { subscribeCameraInfo } from "../ros/connection.js";
 
 // Cameras come from config/vision_cameras.json; these BORIS v2 defaults
 // (fbot_vision yolov8_{femtobolt,realsense}.yaml) apply if it is missing or invalid.
@@ -49,7 +49,6 @@ export async function loadCameras() {
 const STATS_PERIOD_MS = 500;
 const FPS_WINDOW_MS = 2000;
 const NO_SIGNAL_AFTER_MS = 2500;
-const DETECTION_POLL_MS = 3000;
 
 /** onStats({ live, fps, width, height }) from camera_info; `live` is false when frames stop. */
 export function startCameraMonitor(camera, onStats) {
@@ -83,33 +82,5 @@ export function startCameraMonitor(camera, onStats) {
   return () => {
     clearInterval(timer);
     unsubscribe();
-  };
-}
-
-/**
- * onStatus({ state: "active" | "inactive" | "unknown", nodes }): whether a node
- * publishes the camera's detection image ("unknown" if rosapi can't be asked).
- */
-export function startDetectionMonitor(camera, onStatus) {
-  let stopped = false;
-  let timer = null;
-
-  const poll = async () => {
-    let status;
-    try {
-      const nodes = await callGetPublishers(camera.detectionTopic);
-      status = { state: nodes.length ? "active" : "inactive", nodes };
-    } catch (err) {
-      status = { state: "unknown", nodes: [] };
-    }
-    if (stopped) return;
-    onStatus(status);
-    timer = setTimeout(poll, DETECTION_POLL_MS);
-  };
-  poll();
-
-  return () => {
-    stopped = true;
-    clearTimeout(timer);
   };
 }

@@ -117,6 +117,10 @@
     transition: color 0.25s ease;
 }
 
+.emotions-status.emotions-status--warn {
+    color: #ffcc66;
+}
+
 .emotions-status.emotions-status-flash {
     color: var(--primary);
     font-weight: 600;

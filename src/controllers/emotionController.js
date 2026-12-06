@@ -43,8 +43,6 @@ export function setEmotion(emotion) {
   if (!EMOTIONS.includes(emotion)) {
     throw new Error(`Invalid emotion: ${emotion}. Use: ${EMOTIONS.join(", ")}`);
   }
-  if (emotion === _currentEmotion) return;
-
   _currentEmotion = emotion;
   publishFaceEmotion(emotion);
   console.log(`[Emotion] Set to ${emotion}`);

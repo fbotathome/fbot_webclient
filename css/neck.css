@@ -183,6 +183,10 @@
     transition: color 0.25s ease;
 }
 
+.neck-status.neck-status--warn {
+    color: #ffcc66;
+}
+
 .neck-status.neck-status-flash {
     color: var(--primary);
     font-weight: 600;

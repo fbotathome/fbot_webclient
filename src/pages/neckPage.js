@@ -8,6 +8,7 @@ import {
   NECK_RIGHT_LIMIT,
   NECK_LEFT_LIMIT,
 } from "../controllers/neckController.js";
+import { watchNeckListeners } from "../ros/connection.js";
 
 const PUBLISH_INTERVAL_MS = 100;
 const [PAN_CENTER, TILT_CENTER] = NECK_DEFAULT;
@@ -20,6 +21,9 @@ let _tiltValueEl = null;
 let _resetBtn = null;
 let _statusEl = null;
 let _abortController = null;
+let _stopListenerWatch = null;
+let _listenerStatus = null;
+let _lastSent = "";
 const _timers = createTimers();
 
 let _isDragging = false;
@@ -38,10 +42,19 @@ function _pulseValues() {
   });
 }
 
+function _renderStatus() {
+  if (!_statusEl) return;
+  const unheard = _listenerStatus?.state === "inactive";
+  const warning = unheard ? `No node listens on ${_listenerStatus.topic} — is the neck controller running?` : "";
+  _statusEl.textContent = [_lastSent, warning].filter(Boolean).join(" · ");
+  _statusEl.classList.toggle("neck-status--warn", unheard);
+}
+
 function _setStatus(pan, tilt) {
   if (!_statusEl) return;
   const time = new Date().toLocaleTimeString();
-  _statusEl.textContent = `Last sent: pan=${Math.round(pan)}, tilt=${Math.round(tilt)} at ${time}`;
+  _lastSent = `Last sent: pan=${Math.round(pan)}, tilt=${Math.round(tilt)} at ${time}`;
+  _renderStatus();
   _statusEl.classList.add("neck-status-flash");
   _timers.schedule(
     () => _statusEl && _statusEl.classList.remove("neck-status-flash"),
@@ -181,6 +194,10 @@ export function initNeck() {
   _resetBtn = document.querySelector(".neck-reset-btn");
   _statusEl = document.getElementById("neck-status");
   _abortController = new AbortController();
+  _stopListenerWatch = watchNeckListeners((status) => {
+    _listenerStatus = status;
+    _renderStatus();
+  });
   _isDragging = false;
   _lastPublishAt = 0;
 
@@ -220,6 +237,12 @@ export function destroyNeck() {
     _abortController.abort();
     _abortController = null;
   }
+  if (_stopListenerWatch) {
+    _stopListenerWatch();
+    _stopListenerWatch = null;
+  }
+  _listenerStatus = null;
+  _lastSent = "";
   _timers.flush();
   _isDragging = false;
   _pad = null;

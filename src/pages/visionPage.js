@@ -1,9 +1,6 @@
 import * as VisionView from "../views/visionView.js";
-import {
-  loadCameras,
-  startCameraMonitor,
-  startDetectionMonitor,
-} from "../controllers/visionController.js";
+import { loadCameras, startCameraMonitor } from "../controllers/visionController.js";
+import { watchTopicNodes } from "../ros/connection.js";
 
 const CAMERA_STORAGE_KEY = "fbot-webclient.vision.camera";
 const RENDER_PERIOD_MS = 500;
@@ -44,7 +41,7 @@ function _selectCamera(cameraId) {
       _stats = stats;
       _render();
     }),
-    startDetectionMonitor(_camera, (detection) => {
+    watchTopicNodes(_camera.detectionTopic, "publishers", (detection) => {
       _detection = detection;
       _render();
     }),

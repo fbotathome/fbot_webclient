@@ -6,6 +6,7 @@ import {
   initEmotionSubscriber,
 } from "../controllers/emotionController.js";
 import { initNeck, destroyNeck } from "./neckPage.js";
+import { watchEmotionListeners } from "../ros/connection.js";
 
 let _cards = null;
 let _applyBtn = null;
@@ -14,6 +15,9 @@ let _selectedEmotion = null;
 let _unsubscribe = null;
 let _unsubscribeRos = null;
 let _abortController = null;
+let _stopListenerWatch = null;
+let _listenerStatus = null;
+let _lastSent = "";
 const _timers = createTimers();
 
 
@@ -29,7 +33,7 @@ function _flashApplySuccess(emotion) {
   const original = labelEl ? labelEl.textContent : "";
   _applyBtn.classList.add("emotions-btn-success");
   if (labelEl) {
-    labelEl.textContent = `Applied ${emotion}`;
+    labelEl.textContent = `Sent ${emotion}`;
   }
   _timers.schedule(() => {
     _applyBtn && _applyBtn.classList.remove("emotions-btn-success");
@@ -47,10 +51,18 @@ function _pulseSelectedCard(emotion) {
   });
 }
 
+function _renderStatus() {
+  if (!_statusEl) return;
+  const unheard = _listenerStatus?.state === "inactive";
+  const warning = unheard ? `No node listens on ${_listenerStatus.topic} — is the face running?` : "";
+  _statusEl.textContent = [_lastSent, warning].filter(Boolean).join(" · ");
+  _statusEl.classList.toggle("emotions-status--warn", unheard);
+}
+
 function _setStatus(emotion) {
   if (!_statusEl) return;
-  const time = new Date().toLocaleTimeString();
-  _statusEl.textContent = `Last applied: ${emotion} at ${time}`;
+  _lastSent = `Last sent: ${emotion} at ${new Date().toLocaleTimeString()}`;
+  _renderStatus();
   _statusEl.classList.add("emotions-status-flash");
   _timers.schedule(
     () => _statusEl && _statusEl.classList.remove("emotions-status-flash"),
@@ -91,6 +103,10 @@ export function initEmotions() {
   );
 
   _unsubscribeRos = initEmotionSubscriber();
+  _stopListenerWatch = watchEmotionListeners((status) => {
+    _listenerStatus = status;
+    _renderStatus();
+  });
 
   _unsubscribe = onEmotionChange((emotion) => {
     _selectedEmotion = emotion;
@@ -115,6 +131,12 @@ export function destroyEmotions() {
     _unsubscribe();
     _unsubscribe = null;
   }
+  if (_stopListenerWatch) {
+    _stopListenerWatch();
+    _stopListenerWatch = null;
+  }
+  _listenerStatus = null;
+  _lastSent = "";
   _timers.flush();
   destroyNeck();
   _cards = null;

@@ -627,16 +627,43 @@ export function subscribeCameraInfo(topicName, callback) {
   return trackSubscription(topic, callback);
 }
 
-const _rosapiPublishers = createService("/rosapi/publishers", "rosapi_msgs/Publishers");
-/** Names of the nodes publishing `topicName` (rosapi, started with rosbridge). */
-export function callGetPublishers(topicName) {
-  return new Promise((resolve, reject) => {
-    _rosapiPublishers.callService(
+const _rosapiNodes = {
+  publishers: createService("/rosapi/publishers", "rosapi_msgs/Publishers"),
+  subscribers: createService("/rosapi/subscribers", "rosapi_msgs/Subscribers"),
+};
+const BRIDGE_NODE = "/rosbridge_websocket";
+const NODE_POLL_MS = 3000;
+
+export function watchTopicNodes(topicName, kind, onStatus) {
+  let stopped = false;
+  let timer = null;
+  const report = (status) => {
+    if (stopped) return;
+    onStatus({ topic: topicName, ...status });
+    timer = setTimeout(poll, NODE_POLL_MS);
+  };
+  const poll = () =>
+    _rosapiNodes[kind].callService(
       new ROSLIB.ServiceRequest({ topic: topicName }),
-      (result) => resolve(result.publishers),
-      (error) => reject(error),
+      (result) => {
+        const nodes = result[kind].filter((name) => name !== BRIDGE_NODE);
+        report({ state: nodes.length ? "active" : "inactive", nodes });
+      },
+      () => report({ state: "unknown", nodes: [] }),
     );
-  });
+  poll();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+}
+
+export function watchEmotionListeners(onStatus) {
+  return watchTopicNodes(TOPICS.faceEmotion.name, "subscribers", onStatus);
+}
+
+export function watchNeckListeners(onStatus) {
+  return watchTopicNodes(TOPICS.neckControl.name, "subscribers", onStatus);
 }
 
 /** rosbridge connection state: callback(true|false) now and on every change. */
