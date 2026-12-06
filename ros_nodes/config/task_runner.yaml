@@ -19,13 +19,10 @@ components:
   camera: {name: Camera, package: fbot_bringup, launch: camera.launch.py}
   face_recognition: {name: Face recognition, package: fbot_bringup, launch: face_recognition.launch.py}
   hotword: {name: Hotword detector, package: fbot_bringup, launch: hotword_detector.launch.py}
-  moondream: {name: Moondream objects, package: fbot_recognition, launch: moondream_object_recognition.launch.py}
   riva_stt: {name: Riva STT, package: fbot_bringup, launch: riva_speech_to_text.launch.py}
-  riva_gpsr: {name: "Riva recognizer (GPSR)", package: fbot_hri_bringup, launch: riva_recognizer_gpsr.launch.py}
   tts: {name: Speech synthesizer, package: fbot_bringup, launch: synthesizer_speech.launch.py}
   vlm: {name: VLM, package: fbot_bringup, launch: vlm.launch.py}
   vlm_direct: {name: VLM (fbot_vlm), package: fbot_vlm, launch: vlm.launch.py}
-  vlm_validation: {name: "VLM validation (local model)", package: fbot_vlm, executable: vision_language_model, argv: [--ros-args, -r, "__node:=vlm_validation", -r, "__ns:=/fbot_intelligence", -p, "vlm_local_only:=true", -p, "vlm_fallback_model:=gemma4:latest", -p, "vlm_fallback_host:=http://jetson:11434"]}
   agent: {name: Agent (fbot_agent), package: fbot_agent, launch: fbot_agent.launch.py}
   yolo_tracker: {name: YOLO people tracker, package: fbot_bringup, launch: yolo_tracker_recognition.launch.py}
   yolov8: {name: YOLOv8 objects, package: fbot_bringup, launch: yolov8_object_recognition.launch.py}
@@ -35,6 +32,17 @@ components:
     executable: rviz2
     autostart: false  # left out of Start all: needs a screen on the robot
     argv: [--ros-args, --log-level, 'rviz2:=warn']
+  pick_and_place_launch: {name: pick_and_place.launch.py, package: fbot_behavior, launch: pick_and_place.launch.py}
+  gpsr_launch: {name: gpsr.launch.py, package: fbot_behavior, launch: gpsr.launch.py}
+  gpsr_3cmd_launch: {name: gpsr_3cmd.launch.py, package: fbot_behavior, launch: gpsr_3cmd.launch.py}
+  restaurant_launch: {name: restaurant.launch.py, package: fbot_behavior, launch: restaurant.launch.py}
+  restaurant_mapless_launch: {name: restaurant_mapless.launch.py, package: fbot_behavior, launch: restaurant_mapless.launch.py}
+  inspection_launch: {name: inspection.launch.py, package: fbot_behavior, launch: inspection.launch.py}
+  personal_recognition_launch: {name: personal_recognition.launch.py, package: fbot_behavior, launch: personal_recognition.launch.py}
+  navigation_follow_launch: {name: navigation_follow.launch.py, package: fbot_behavior, launch: navigation_follow.launch.py}
+  hri_launch: {name: hri.launch.py, package: fbot_behavior, launch: hri.launch.py}
+  laundry_launch: {name: laundry.launch.py, package: fbot_behavior, launch: laundry.launch.py}
+  final_launch: {name: final.launch.py, package: fbot_behavior, launch: final.launch.py}
 
 tasks:
 
@@ -99,11 +107,7 @@ tasks:
   pick_and_place:
     name: Pick and Place
     components:
-      - boris: {use_navigation: "true", map_file: "arena_1.yaml", use_navigation_rviz: "false", use_neck: "true"}
-      - world: {config_file_name: "pick_place_poses"}
-      - yolov8: {use_remote: "true", use_realsense: "false", use_femtobolt: "false"}
-      - tts: {use_remote: "false"}
-      - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/storing_groceries.rviz"]}
+      - pick_and_place_launch
     steps:
       - {name: Setup, executable: pick_and_place_setup}
       - {name: Run, executable: pick_and_place}
@@ -125,15 +129,7 @@ tasks:
   gpsr:
     name: GPSR (agent)
     components:
-      - boris: {use_navigation: "true", use_neck: "true"}
-      - manipulator: {arm_type: "xarm6"}
-      - world: {config_file_name: "pose_gpsr"}
-      - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - tts: {use_remote: "false"}
-      - hotword
-      - riva_stt: {use_remote: "false"}
-      - moondream: {use_remote: "true"}
-      - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/receptionist.rviz"]}
+      - gpsr_launch
     steps:
       - {name: Setup, executable: gpsr_setup}
       - {name: Run, executable: gpsr_agent}
@@ -141,18 +137,8 @@ tasks:
   gpsr_3cmd:
     name: GPSR (3 commands)
     components:
-      - boris: {use_navigation: "true", map_file: "arena_2.yaml", use_neck: "true", use_imu: "false", use_sick: "false"}
-      - manipulator: {arm_type: "xarm6"}
-      - world: {config_file_name: "pose_gpsr_arena3"}
-      - tts: {use_remote: "false"}
-      - riva_gpsr: {use_remote: "false"}
-      - vlm_direct
-      - vlm_validation
-      - yolov8: {use_remote: "true", use_realsense: "true", use_femtobolt: "true"}
-      - face_recognition: {use_remote: "true"}
-      - yolo_tracker: {use_remote: "true", use_realsense: "false", use_femtobolt: "true"}
+      - gpsr_3cmd_launch
       - agent
-      - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/gpsr.rviz"]}
     steps:
       - {name: Setup, executable: gpsr_setup}
       - {name: Run, executable: gpsr_3cmd_per_beep}
@@ -189,35 +175,21 @@ tasks:
   restaurant:
     name: Restaurant
     components:
-      - boris: {use_navigation: "true", use_navigation_rviz: "false", use_neck: "true"}
-      - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - yolo_tracker: {use_remote: "false", use_realsense: "false", use_femtobolt: "false"}
-      - tts: {use_remote: "false"}
-      - riva_stt: {use_remote: "false"}
-      - hotword: {hotword_config_file: "fbot_hotword_restaurant.yaml"}
-      - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/restaurant.rviz"]}
+      - restaurant_launch
     steps:
       - {name: Run, executable: restaurant}
 
   restaurant_mapless:
     name: Restaurant (mapless)
     components:
-      - boris: {use_navigation: "true", use_slam: "true", use_navigation_rviz: "false", use_neck: "true"}
-      - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - yolo_tracker: {use_remote: "true", use_realsense: "false", use_femtobolt: "false"}
-      - tts: {use_remote: "false"}
-      - hotword: {hotword_config_file: "fbot_hotword_restaurant.yaml"}
-      - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/restaurant.rviz"]}
+      - restaurant_mapless_launch
     steps:
       - {name: Run, executable: restaurant}
 
   inspection:
     name: Inspection
     components:
-      - boris: {use_navigation: "true", map_file: "arena_1.yaml", use_navigation_rviz: "false", use_neck: "true"}
-      - world: {config_file_name: "pose_inspection"}
-      - tts: {use_remote: "false"}
-      - hotword
+      - inspection_launch
     steps:
       - {name: Setup, executable: setup_inspection}
       - {name: Run, executable: inspection}
@@ -225,12 +197,7 @@ tasks:
   personal_recognition:
     name: Personal Recognition
     components:
-      - boris: {use_navigation: "true", use_neck: "true"}
-      - world: {config_file_name: "personal_pose"}
-      - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - tts: {use_remote: "false"}
-      - hotword: {hotword_config_file: "fbot_hotword_personal.yaml"}
-      - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/receptionist.rviz"]}
+      - personal_recognition_launch
     steps:
       - {name: Setup, executable: personal_setup}
       - {name: Run, executable: personal}
@@ -238,13 +205,7 @@ tasks:
   navigation_follow:
     name: Navigation Follow
     components:
-      - boris: {use_navigation: "true", use_neck: "true"}
-      - world: {config_file_name: "pose_navigation_follow"}
-      - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - tts: {use_remote: "false"}
-      - yolo_tracker: {use_remote: "true", use_realsense: "false", use_femtobolt: "false"}
-      - hotword
-      - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/help_me_carry.rviz"]}
+      - navigation_follow_launch
     steps:
       - {name: Setup, executable: setup_navigation_follow}
       - {name: Run, executable: navigation_follow}
@@ -252,15 +213,7 @@ tasks:
   hri:
     name: HRI
     components:
-      - boris: {use_navigation: "true", map_file: "arena_1.yaml", use_navigation_rviz: "false", use_neck: "true"}
-      - world: {config_file_name: "hri_arena1"}
-      - camera: {use_realsense: "false", use_femtobolt: "true", use_remote: "true"}
-      - tts: {use_remote: "false"}
-      - hotword: {hotword_config_file: "fbot_hotword_personal.yaml"}
-      - yolo_tracker: {use_remote: "true", use_realsense: "false", use_femtobolt: "true"}
-      - face_recognition: {use_remote: "true", use_realsense: "false", use_femtobolt: "false"}
-      - vlm: {vlm_api_model: "openrouter/google/gemini-3-flash-preview", vlm_api_host: "http://192.168.4.102:11434"}
-      - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/hri.rviz"]}
+      - hri_launch
     steps:
       - {name: Setup, executable: setup_hri}
       - {name: Approach, executable: hri_approach}
@@ -269,11 +222,7 @@ tasks:
   laundry:
     name: Laundry
     components:
-      - boris: {use_navigation: "true", map_file: "arena_3.yaml", use_navigation_rviz: "true", use_neck: "true"}
-      - world: {config_file_name: "pose_gpsr_arena3"}
-      - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - yolov8: {use_remote: "false", use_realsense: "false", use_femtobolt: "false"}
-      - tts: {use_remote: "false"}
+      - laundry_launch
     steps:
       - {name: Setup, executable: setup_laundry}
       - {name: Run, executable: laundry_nav}
@@ -292,15 +241,7 @@ tasks:
   final:
     name: Final
     components:
-      - boris: {use_navigation: "true", use_neck: "true"}
-      - manipulator: {arm_type: "xarm6"}
-      - world: {config_file_name: "pose_gpsr"}
-      - camera: {use_realsense: "false", use_femtobolt: "true"}
-      - tts: {use_remote: "false"}
-      - hotword
-      - vlm_direct: {vlm_api_model: "gemini/gemini-2.5-flash", vlm_api_host: "http://192.168.4.102:11434"}
-      - moondream: {use_remote: "true"}
-      - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/receptionist.rviz"]}
+      - final_launch
     steps:
       - {name: Run, executable: final}
 
