@@ -11,15 +11,19 @@ Labeler on the Steam Deck), and an HTTPS page can't open ws:// or http:// connec
 """
 
 import argparse
+import posixpath
 import selectors
 import socket
 import ssl
 import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import unquote, urlsplit
 
 HANDSHAKE_TIMEOUT_S = 10  # an idle TCP connection must not hold its thread forever
 UPSTREAM_TIMEOUT_S = 5
+PUBLIC_FILES = ("/", "/index.html")
+PUBLIC_DIRS = ("/assets/", "/config/", "/css/", "/lib/", "/src/")  # the rest (.git, ros_nodes, ...) stays private
 
 
 def _pipe(client, upstream):
@@ -70,6 +74,10 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
             self.send_header("Location", f"https://{self.headers.get('Host', 'localhost')}{self.path}")
             self.send_header("Content-Length", "0")
             self.end_headers()
+            return None
+        path = posixpath.normpath(unquote(urlsplit(self.path).path))
+        if path not in PUBLIC_FILES and not path.startswith(PUBLIC_DIRS):
+            self.send_error(404)
             return None
         return super().send_head()
 

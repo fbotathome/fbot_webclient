@@ -1,8 +1,8 @@
 """The few Roboflow REST calls the Labeler uses (the same ones the roboflow Python SDK makes).
 
 Config, read on every use so it can be created without restarting the node, from the
-environment or ~/.config/fbot_webclient/roboflow.env (KEY=value lines). Kept out of the
-web client's folder: scripts/serve.py serves that whole folder to the network.
+environment or ~/.config/fbot_webclient/roboflow.env (KEY=value lines), outside the web
+client's folder.
   ROBOFLOW_API_KEY    the workspace's private API key
   ROBOFLOW_PROJECT    the project's id in its URL (app.roboflow.com/<workspace>/<project>)
   ROBOFLOW_WORKSPACE  optional; the key's own workspace by default
