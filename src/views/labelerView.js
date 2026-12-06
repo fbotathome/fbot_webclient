@@ -42,6 +42,7 @@ const LONG_PRESS_MS = 450;
 const ROUND_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;
 // Long side of a photo from this device's camera; larger frames are scaled down.
 const MAX_PHOTO_SIDE = 1920;
+const CAMERA_PROMPT_WAIT_MS = 2000;
 const CAMERA_CONSTRAINTS = {
     audio: false,
     video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
@@ -52,6 +53,8 @@ let _currentSplit = "train";
 let _currentRound = "demo";
 let _rounds = [];   // [{ name, train, valid }] from the node
 let _stream = null; // this device's camera, when the browser gave it
+let _feedSession = 0;
+let _robotFeedTimer = null;
 let _roundCallback = null;
 // From the node's status: { roboflow: { configured, project, config_file }, versions, models }
 let _pipeline = { roboflow: null, versions: [], models: [] };
@@ -272,23 +275,43 @@ function _setSplit(split) {
  */
 export async function startFeed(topic) {
     if (!_els.feedImg) return;
-    try {
-        if (!navigator.mediaDevices?.getUserMedia) throw new Error("the page isn't HTTPS");
-        const stream = await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
-        if (!_els.feedVideo) {  // the page was left while the browser asked
-            stream.getTracks().forEach((track) => track.stop());
-            return;
-        }
-        _stream = stream;
-        _els.feedVideo.srcObject = stream;
-        _els.feedVideo.style.display = "block";
-        _els.feedPlaceholder.style.display = "none";
-        setStatus(true, "Live · this device's camera");
+    const session = ++_feedSession;
+    if (!navigator.mediaDevices?.getUserMedia) {
+        console.warn("[labeler] No camera from the browser (the page isn't HTTPS), using the robot's");
+        _showRobotFeed(topic);
         return;
-    } catch (err) {
-        console.warn("[labeler] No camera from the browser, using the robot's:", err);
     }
-    if (!_els.feedImg) return;
+    _robotFeedTimer = setTimeout(() => _showRobotFeed(topic), CAMERA_PROMPT_WAIT_MS);
+    let stream;
+    try {
+        stream = await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
+    } catch (err) {
+        if (session !== _feedSession) return;
+        console.warn("[labeler] No camera from the browser, using the robot's:", err);
+        _showRobotFeed(topic);
+        return;
+    }
+    if (session !== _feedSession) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+    }
+    clearTimeout(_robotFeedTimer);
+    _robotFeedTimer = null;
+    _els.feedImg.onload = null;
+    _els.feedImg.onerror = null;
+    _els.feedImg.src = "";
+    _els.feedImg.style.display = "none";
+    _stream = stream;
+    _els.feedVideo.srcObject = stream;
+    _els.feedVideo.style.display = "block";
+    _els.feedPlaceholder.style.display = "none";
+    setStatus(true, "Live · this device's camera");
+}
+
+function _showRobotFeed(topic) {
+    clearTimeout(_robotFeedTimer);
+    _robotFeedTimer = null;
+    if (!_els.feedImg || _els.feedImg.getAttribute("src")) return;
     _els.feedImg.onerror = () => setStatus(false, "No feed");
     _els.feedImg.onload = () => {
         _els.feedImg.style.display = "block";
@@ -299,6 +322,9 @@ export async function startFeed(topic) {
 }
 
 function stopFeed() {
+    _feedSession++;
+    clearTimeout(_robotFeedTimer);
+    _robotFeedTimer = null;
     if (!_els.feedImg) return;
     _stream?.getTracks().forEach((track) => track.stop());
     _stream = null;
