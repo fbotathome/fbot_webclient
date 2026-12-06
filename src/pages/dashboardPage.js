@@ -335,6 +335,7 @@ function _renderMachineCards() {
     const label = USAGE_LABELS[kind];
     _els[`${kind}-card`].querySelector(".card-title span").textContent = local ? `${local.name} ${label}` : label;
   }
+  let remote = 0;
   for (const m of _machines) {
     const state = _powerStates[m.id];
     const s = state?.status;
@@ -342,6 +343,8 @@ function _renderMachineCards() {
     const cards = [..._els["dash-cards"].querySelectorAll(`[data-usage="${m.id}"]`)];
     cards.forEach((card, i) => {
       card.hidden = (!!s?.hostname && s.hostname === _status?.hostname) || (!usage && i > 0);
+      card.classList.toggle("dash-machine-offline", !usage);
+      if (!card.hidden) remote++;
       if (usage) {
         card.disabled = false;
         _fillUsageCard(card, card.dataset.kind, usage);
@@ -359,6 +362,7 @@ function _renderMachineCards() {
       card.querySelector(".card-title span").textContent = `${m.name} ${USAGE_LABELS[card.dataset.kind]}`;
     });
   }
+  _els["dash-cards"].classList.toggle("cards--solo", remote === 0);
 }
 
 function _toggleList(which) {
