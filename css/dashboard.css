@@ -489,3 +489,11 @@ button.dash-card-button[aria-expanded="true"] {
 .dash-logs-table tr.log-level-40 td.log-msg,
 .dash-logs-table tr.log-level-50 td.log-msg { color: #ff8a80; }
 .dash-logs-table tr.dash-logs-empty td { color: var(--sidebar-muted); font-family: inherit; padding: 12px; }
+
+.speech-status {
+  min-height: 1.4em;
+  margin: 10px 0 0;
+  color: var(--sidebar-muted);
+}
+
+.speech-status--error { color: var(--danger); }

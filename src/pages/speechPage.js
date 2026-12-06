@@ -11,6 +11,20 @@ let _langSelect = null;
 let _submitButton = null;
 let _unsubscribe = null;
 let _abortController = null;
+let _status = null;
+
+async function _say(text, lang) {
+  _status.textContent = "Speaking…";
+  _status.classList.remove("speech-status--error");
+  try {
+    await speak(text, lang);
+    _status.textContent = "";
+  } catch (err) {
+    console.error("[Speech] Error calling speak:", err);
+    _status.textContent = `Not said: ${err?.message || err}`;
+    _status.classList.add("speech-status--error");
+  }
+}
 
 function _updateUIState(speaking) {
   _cards.forEach((card) => {
@@ -30,6 +44,7 @@ export function initSpeech() {
   _textInput = document.getElementById("custom-speech-text");
   _langSelect = document.getElementById("custom-speech-lang");
   _submitButton = _form?.querySelector(".speech-submit") ?? null;
+  _status = document.getElementById("speech-status");
   _abortController = new AbortController();
 
   _updateUIState(isSpeaking());
@@ -44,11 +59,7 @@ export function initSpeech() {
         e.preventDefault();
         e.stopPropagation();
 
-        try {
-          await speak(phrase, "en");
-        } catch (err) {
-          console.error("[Speech] Error calling speak:", err.message);
-        }
+        await _say(phrase, "en");
       },
       { signal: _abortController.signal },
     );
@@ -63,11 +74,7 @@ export function initSpeech() {
         if (!text) return;
         const lang = _langSelect.value;
 
-        try {
-          await speak(text, lang);
-        } catch (err) {
-          console.error("[Speech] Error calling speak:", err.message);
-        }
+        await _say(text, lang);
       },
       { signal: _abortController.signal },
     );

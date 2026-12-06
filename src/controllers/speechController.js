@@ -1,6 +1,8 @@
 import { callSaySomething } from "../ros/connection.js";
 
 const SUPPORTED_LANGS = Object.freeze(["en", "pt"]);
+const TIMEOUT_BASE_MS = 30000;
+const TIMEOUT_PER_CHAR_MS = 150;
 
 let _isSpeaking = false;
 const _listeners = new Set();
@@ -36,10 +38,17 @@ export async function speak(text, lang = "en") {
   }
 
   _setIsSpeaking(true);
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error("No answer from the speech synthesizer")),
+      TIMEOUT_BASE_MS + TIMEOUT_PER_CHAR_MS * text.length,
+    );
+  });
   try {
-    const result = await callSaySomething(text.trim(), lang);
-    return result;
+    return await Promise.race([callSaySomething(text.trim(), lang), timeout]);
   } finally {
+    clearTimeout(timer);
     _setIsSpeaking(false);
   }
 }

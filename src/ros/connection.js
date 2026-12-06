@@ -506,7 +506,10 @@ export function callSaySomething(text, lang = "en") {
     _saySomethingClient.callService(
       request,
       (result) => {
-        console.log("[ROS] Speech processed successfully:", result);
+        if (result.success === false) {
+          reject(new Error("The speech synthesizer could not say it"));
+          return;
+        }
         resolve(result);
       },
       (error) => {
