@@ -27,6 +27,11 @@ sleep 2
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 
+if [ -z "$RMW_IMPLEMENTATION" ] && ros2 pkg prefix rmw_zenoh_cpp >/dev/null 2>&1; then
+  export RMW_IMPLEMENTATION=rmw_zenoh_cpp
+fi
+echo "Middleware: ${RMW_IMPLEMENTATION:-ROS default (DDS)}"
+
 # Nodes from an earlier run hold no port, so the cleanup above misses them;
 # left alive they answer every request a second time.
 pkill -f "$PROJECT_DIR/ros_nodes/" 2>/dev/null || true
