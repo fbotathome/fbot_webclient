@@ -12,7 +12,7 @@ import { watchNeckListeners } from "../ros/connection.js";
 
 const PUBLISH_INTERVAL_MS = 100;
 const [PAN_CENTER, TILT_CENTER] = NECK_DEFAULT;
-const PAN_RANGE = (NECK_RIGHT_LIMIT - NECK_LEFT_LIMIT) / 2;
+const PAN_RANGE = (NECK_LEFT_LIMIT - NECK_RIGHT_LIMIT) / 2;
 
 let _pad = null;
 let _handle = null;
