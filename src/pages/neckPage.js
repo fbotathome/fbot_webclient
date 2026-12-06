@@ -9,9 +9,8 @@ import {
 } from "../controllers/neckController.js";
 
 const PUBLISH_INTERVAL_MS = 100;
-const PAN_CENTER = (NECK_LEFT_LIMIT + NECK_RIGHT_LIMIT) / 2;
+const [PAN_CENTER, TILT_CENTER] = NECK_DEFAULT;
 const PAN_RANGE = (NECK_RIGHT_LIMIT - NECK_LEFT_LIMIT) / 2;
-const TILT_CENTER = (NECK_UP_LIMIT + NECK_DOWN_LIMIT) / 2;
 
 let _pad = null;
 let _handle = null;
