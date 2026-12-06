@@ -26,6 +26,7 @@ components:
   agent: {name: Agent (fbot_agent), package: fbot_agent, launch: fbot_agent.launch.py}
   yolo_tracker: {name: YOLO people tracker, package: fbot_bringup, launch: yolo_tracker_recognition.launch.py}
   yolov8: {name: YOLOv8 objects, package: fbot_bringup, launch: yolov8_object_recognition.launch.py}
+  vel_filter: {name: Velocity filter (Nav2 to base), package: fbot_navigation, launch: min_velocity_filter.launch.py}
   rviz:
     name: RViz
     package: rviz2
@@ -50,6 +51,7 @@ tasks:
     name: Receptionist
     components:
       - boris: {use_navigation: "true", use_neck: "true"}
+      - vel_filter
       - manipulator: {arm_type: "xarm6"}
       - world: {config_file_name: "receptionist_poses"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
@@ -67,6 +69,7 @@ tasks:
     name: Storing Groceries
     components:
       - boris: {use_navigation: "true", use_navigation_rviz: "false", use_neck: "true"}
+      - vel_filter
       - manipulator: {arm_type: "xarm6"}
       - world: {config_file_name: "storing_groceries_poses"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
@@ -81,6 +84,7 @@ tasks:
     name: Clean the Table
     components:
       - boris: {use_navigation: "true", use_navigation_rviz: "true", use_neck: "true"}
+      - vel_filter
       - manipulator: {arm_type: "xarm6"}
       - world: {config_file_name: "pose_clean_the_table"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
@@ -93,6 +97,7 @@ tasks:
     name: Clean Up
     components:
       - boris: {use_navigation: "true", use_navigation_rviz: "false", use_neck: "true"}
+      - vel_filter
       - manipulator: {arm_type: "xarm6"}
       - world: {config_file_name: "clean_up_poses"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
@@ -108,6 +113,7 @@ tasks:
     name: Pick and Place
     components:
       - pick_and_place_launch
+      - vel_filter
     steps:
       - {name: Setup, executable: pick_and_place_setup}
       - {name: Run, executable: pick_and_place}
@@ -116,6 +122,7 @@ tasks:
     name: Manipulation & Object Recognition
     components:
       - boris: {use_navigation: "true", use_navigation_rviz: "false", use_neck: "true"}
+      - vel_filter
       - manipulator: {arm_type: "xarm6"}
       - world: {config_file_name: "mor_poses"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
@@ -130,6 +137,7 @@ tasks:
     name: GPSR (agent)
     components:
       - gpsr_launch
+      - vel_filter
     steps:
       - {name: Setup, executable: gpsr_setup}
       - {name: Run, executable: gpsr_agent}
@@ -138,6 +146,7 @@ tasks:
     name: GPSR (3 commands)
     components:
       - gpsr_3cmd_launch
+      - vel_filter
       - agent
     steps:
       - {name: Setup, executable: gpsr_setup}
@@ -147,6 +156,7 @@ tasks:
     name: EGPSR
     components:
       - boris: {use_navigation: "true", use_neck: "true"}
+      - vel_filter
       - manipulator: {arm_type: "xarm6"}
       - world: {config_file_name: "egpsr_poses"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
@@ -162,6 +172,7 @@ tasks:
     name: Help Me Carry
     components:
       - boris: {use_navigation: "true", use_neck: "true"}
+      - vel_filter
       - manipulator: {arm_type: "xarm6"}
       - world: {config_file_name: "help_me_carry"}
       - camera: {use_realsense: "false", use_femtobolt: "true"}
@@ -176,6 +187,7 @@ tasks:
     name: Restaurant
     components:
       - restaurant_launch
+      - vel_filter
     steps:
       - {name: Run, executable: restaurant}
 
@@ -183,6 +195,7 @@ tasks:
     name: Restaurant (mapless)
     components:
       - restaurant_mapless_launch
+      - vel_filter
     steps:
       - {name: Run, executable: restaurant}
 
@@ -190,6 +203,7 @@ tasks:
     name: Inspection
     components:
       - inspection_launch
+      - vel_filter
     steps:
       - {name: Setup, executable: setup_inspection}
       - {name: Run, executable: inspection}
@@ -198,6 +212,7 @@ tasks:
     name: Personal Recognition
     components:
       - personal_recognition_launch
+      - vel_filter
     steps:
       - {name: Setup, executable: personal_setup}
       - {name: Run, executable: personal}
@@ -206,6 +221,7 @@ tasks:
     name: Navigation Follow
     components:
       - navigation_follow_launch
+      - vel_filter
     steps:
       - {name: Setup, executable: setup_navigation_follow}
       - {name: Run, executable: navigation_follow}
@@ -214,6 +230,7 @@ tasks:
     name: HRI
     components:
       - hri_launch
+      - vel_filter
     steps:
       - {name: Setup, executable: setup_hri}
       - {name: Approach, executable: hri_approach}
@@ -223,6 +240,7 @@ tasks:
     name: Laundry
     components:
       - laundry_launch
+      - vel_filter
     steps:
       - {name: Setup, executable: setup_laundry}
       - {name: Run, executable: laundry_nav}
@@ -242,6 +260,7 @@ tasks:
     name: Final
     components:
       - final_launch
+      - vel_filter
     steps:
       - {name: Run, executable: final}
 
