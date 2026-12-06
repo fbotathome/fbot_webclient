@@ -25,10 +25,6 @@
   background:rgba(229,57,53,0.15);
 }
 
-body.ros-offline .page :is(button, input, select, textarea, canvas, svg, .emotion-card, [role="button"]){
-  pointer-events:none;
-}
-
 body.ros-offline .page :is(button, input, select, textarea){
   opacity:0.5;
 }

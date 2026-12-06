@@ -2,31 +2,10 @@ import CONFIG from "../config.js";
 
 export const ros = new ROSLIB.Ros({ url: CONFIG.rosbridgeUrl });
 
-const _publishers = new Set();
-const _subscribers = new Map();
 let _hasConnectedOnce = false;
 
-function _resetPublishers() {
-  for (const topic of _publishers) {
-    topic.isAdvertised = false;
-  }
-}
-
-function _restoreSubscriptions() {
-  for (const [topic, wrapper] of _subscribers) {
-    topic.subscribeId = null;
-    topic.subscribe(wrapper);
-  }
-}
-
 ros.on("connection", () => {
-  if (_hasConnectedOnce) {
-    console.log("[ROS] Reconnected — restoring subscriptions");
-    _resetPublishers();
-    _restoreSubscriptions();
-  } else {
-    console.log("[ROS] Connected");
-  }
+  console.log(_hasConnectedOnce ? "[ROS] Reconnected" : "[ROS] Connected");
   _hasConnectedOnce = true;
 });
 
@@ -42,9 +21,20 @@ function _sendNow(message) {
   _send(message);
 }
 
+function _drop(message) {
+  console.warn(`[ROS] Not connected, dropped ${message.op} on ${message.topic || message.service}`);
+  if (message.op === "call_service") {
+    setTimeout(() => ros.emit(message.id, { result: false, values: "Not connected to the robot" }));
+  }
+}
+
 ros.callOnConnection = (message) => {
   if (ros.isConnected || (message.op !== "publish" && message.op !== "call_service")) {
     _sendNow(message);
+    return;
+  }
+  if (_hasConnectedOnce) {
+    _drop(message);
     return;
   }
   let done = false;
@@ -59,10 +49,7 @@ ros.callOnConnection = (message) => {
     if (done) return;
     done = true;
     ros.off("connection", deliver);
-    console.warn(`[ROS] Not connected, dropped ${message.op} on ${message.topic || message.service}`);
-    if (message.op === "call_service") {
-      ros.emit(message.id, { result: false, values: "Not connected to the robot" });
-    }
+    _drop(message);
   }, OFFLINE_GRACE_MS);
   ros.on("connection", deliver);
 };
@@ -216,27 +203,16 @@ function createTopic(name, messageType, options = {}) {
   return new ROSLIB.Topic({ ros, name, messageType, ...options });
 }
 
-function createPublisher(name, messageType, options = {}) {
-  const topic = createTopic(name, messageType, options);
-  _publishers.add(topic);
-  return topic;
-}
-
 function trackSubscription(topic, wrapper) {
-  _subscribers.set(topic, wrapper);
   topic.subscribe(wrapper);
-
-  return () => {
-    topic.unsubscribe();
-    _subscribers.delete(topic);
-  };
+  return () => topic.unsubscribe(wrapper);
 }
 
 function createService(name, serviceType) {
   return new ROSLIB.Service({ ros, name, serviceType });
 }
 
-const _updateNeck = createPublisher(
+const _updateNeck = createTopic(
   TOPICS.neckControl.name,
   TOPICS.neckControl.type,
 );
@@ -244,7 +220,7 @@ export function publishUpdateNeck(position) {
   _updateNeck.publish(new ROSLIB.Message({ data: position }));
 }
 
-const _faceEmotion = createPublisher(
+const _faceEmotion = createTopic(
   TOPICS.faceEmotion.name,
   TOPICS.faceEmotion.type,
 );
@@ -304,7 +280,7 @@ export function subscribePickStatus(callback) {
   return _subscribeJson(_pickStatus, callback, "pick status");
 }
 
-const _pickRequest = createPublisher(
+const _pickRequest = createTopic(
   TOPICS.pickRequest.name,
   TOPICS.pickRequest.type,
 );
@@ -314,13 +290,13 @@ export function publishPickRequest(seq, index) {
   );
 }
 
-const _pickPlace = createPublisher(TOPICS.pickPlace.name, TOPICS.pickPlace.type);
+const _pickPlace = createTopic(TOPICS.pickPlace.name, TOPICS.pickPlace.type);
 // request: { mode: "back" } or { mode: "point", camera, u, v, image_width, image_height }
 export function publishPickPlace(request) {
   _pickPlace.publish(new ROSLIB.Message({ data: JSON.stringify(request) }));
 }
 
-const _pickCancel = createPublisher(
+const _pickCancel = createTopic(
   TOPICS.pickCancel.name,
   TOPICS.pickCancel.type,
 );
@@ -358,7 +334,7 @@ export function subscribePose(callback) {
   return trackSubscription(_robotPose, callback);
 }
 
-const _goalPose = createPublisher(TOPICS.goalPose.name, TOPICS.goalPose.type);
+const _goalPose = createTopic(TOPICS.goalPose.name, TOPICS.goalPose.type);
 export function publishGoalPose(x, y, yawRad) {
   _goalPose.publish(
     new ROSLIB.Message({
@@ -387,7 +363,7 @@ const INITIAL_POSE_COVARIANCE = (() => {
   c[35] = 0.06853891945200942; // yaw
   return c;
 })();
-const _initialPose = createPublisher(TOPICS.initialPose.name, TOPICS.initialPose.type);
+const _initialPose = createTopic(TOPICS.initialPose.name, TOPICS.initialPose.type);
 export function publishInitialPose(x, y, yawRad) {
   _initialPose.publish(
     new ROSLIB.Message({
@@ -709,7 +685,7 @@ export function subscribeBagStatus(callback) {
   return _subscribeJson(_bagStatus, callback, "bag status");
 }
 
-const _bagCommand = createPublisher("/fbot_webclient/bag/command", "std_msgs/String");
+const _bagCommand = createTopic("/fbot_webclient/bag/command", "std_msgs/String");
 export function publishBagCommand(command) {
   _bagCommand.publish(new ROSLIB.Message({ data: JSON.stringify(command) }));
 }
@@ -725,7 +701,7 @@ export function subscribeTaskOutput(callback) {
   return _subscribeJson(_taskOutput, callback, "task output");
 }
 
-const _taskCommand = createPublisher("/fbot_webclient/tasks/command", "std_msgs/String");
+const _taskCommand = createTopic("/fbot_webclient/tasks/command", "std_msgs/String");
 export function publishTaskCommand(command) {
   _taskCommand.publish(new ROSLIB.Message({ data: JSON.stringify(command) }));
 }
@@ -741,7 +717,7 @@ export function callTaskLaunchFiles() {
 }
 
 // Dataset labeler (ros_nodes/labelerNode.py).
-const _labelerRequest = createPublisher(
+const _labelerRequest = createTopic(
   "/fbot_webclient/labeler/request",
   "std_msgs/String",
 );
