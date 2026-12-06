@@ -10,7 +10,8 @@ action_name: /fbot_manipulator/manipulation_task
 # tasks use), started by Task Runner's "YOLOv8 objects" or the bringup: use_realsense:=true
 # runs the wrist detector, false the head (Femto Bolt) one.
 # First = default. detections_topic: fbot_vision_msgs/Detection3DArray;
-# image_topic: the image that detector runs on, so the boxes line up.
+# image_topic: that detector's debug image (boxes and masks drawn on the robot), the size of the
+# image it runs on, so the clickable boxes line up and the browser draws nothing.
 # depth_topic + camera_info_topic (optional): enable "Place here" (click a spot on the image).
 # The depth image must be aligned to the colour image (RealSense: aligned_depth_to_color;
 # Femto Bolt: depth_registration on), and camera_info is the colour camera's.
@@ -18,12 +19,12 @@ cameras:
   - id: realsense
     name: Wrist (RealSense)
     detections_topic: /fbot_vision/realsense/object_recognition
-    image_topic: /realsense/color/image_raw
+    image_topic: /fbot_vision/realsense/object_debug
     depth_topic: /realsense/aligned_depth_to_color/image_raw
     camera_info_topic: /realsense/color/camera_info
   - id: femtobolt
     name: Head (Femto Bolt)
     detections_topic: /fbot_vision/femtobolt/object_recognition
-    image_topic: /femtobolt/color/image_raw
+    image_topic: /fbot_vision/femtobolt/object_debug
     depth_topic: /femtobolt/depth/image_raw
     camera_info_topic: /femtobolt/color/camera_info

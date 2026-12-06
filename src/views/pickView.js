@@ -147,9 +147,7 @@ export function render({ cameras, camera, frame, selection, held, placeTarget })
     rect.setAttribute("width", w);
     rect.setAttribute("height", h);
 
-    const label = document.createElementNS(SVG_NS, "text");
-    label.setAttribute("x", cx - w / 2 + 4);
-    label.setAttribute("y", Math.max(cy - h / 2 - 6, 14));
+    const label = document.createElementNS(SVG_NS, "title");
     label.textContent = `${displayLabel(det.label)} ${(det.score * 100).toFixed(0)}%`;
 
     group.append(rect, label);

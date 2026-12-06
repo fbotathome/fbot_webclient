@@ -297,33 +297,19 @@
 }
 
 .manip-pick-box rect {
-    fill: rgba(254, 80, 0, 0.08);
-    stroke: var(--primary);
-    stroke-width: 2;
+    fill: transparent;
+    stroke: none;
     vector-effect: non-scaling-stroke;
 }
 
 .manip-pick-box:hover rect {
-    fill: rgba(254, 80, 0, 0.25);
-}
-
-.manip-pick-box text {
-    fill: var(--primary);
-    font-size: 14px;
-    font-weight: 700;
-    paint-order: stroke;
-    stroke: #000;
-    stroke-width: 3px;
+    fill: rgba(254, 80, 0, 0.15);
 }
 
 .manip-pick-box--selected rect {
-    fill: rgba(76, 175, 80, 0.25);
+    fill: rgba(76, 175, 80, 0.15);
     stroke: #4caf50;
     stroke-width: 4;
-}
-
-.manip-pick-box--selected text {
-    fill: #4caf50;
 }
 
 .manip-pick-status {
