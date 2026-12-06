@@ -38,6 +38,8 @@ const IK_POS_TOLERANCE = 0.005; // m
 const IK_ROT_TOLERANCE = 0.03; // rad
 
 let scene, camera, renderer, robot, animationId, resizeObserver, controls;
+let visibilityObserver = null;
+let _onScreen = true;
 let dragControls = null;
 let isInitialized = false;
 let _onJointDragEnd = null;
@@ -175,6 +177,11 @@ export function initView(container) {
     }
   });
   resizeObserver.observe(container);
+
+  visibilityObserver = new IntersectionObserver(([entry]) => {
+    _onScreen = entry.isIntersecting;
+  });
+  visibilityObserver.observe(container);
 
   isInitialized = true;
 }
@@ -715,14 +722,14 @@ export function startAnimation() {
   if (animationId) return;
   function animate() {
     animationId = requestAnimationFrame(animate);
-    if (renderer && scene && camera) {
+    if (_onScreen && renderer && scene && camera) {
       renderer.render(scene, camera);
     }
   }
   animate();
 }
 
-export function stopAnimation() {
+function stopAnimation() {
   if (animationId) {
     cancelAnimationFrame(animationId);
     animationId = null;
@@ -765,6 +772,11 @@ export function destroyView() {
   if (resizeObserver) {
     resizeObserver.disconnect();
     resizeObserver = null;
+  }
+  if (visibilityObserver) {
+    visibilityObserver.disconnect();
+    visibilityObserver = null;
+    _onScreen = true;
   }
 
   if (scene) {
