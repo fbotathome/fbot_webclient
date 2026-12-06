@@ -2,7 +2,9 @@ import { startStatusMonitor, getStatusAge } from "../controllers/robotStatusCont
 import { loadMachines, startPowerMonitor, shutdownMachine, shutdownAll } from "../controllers/powerController.js";
 import { startLogs } from "../controllers/logsController.js";
 import { initLogsView, renderLogs, destroyLogsView } from "../views/logsView.js";
-import { onConnectionChange } from "../ros/connection.js";
+import { onConnectionChange, callProcesses, subscribeTopicProbe, publishTopicWatch } from "../ros/connection.js";
+import { initProcessesView, showProcesses, setProcesses } from "../views/processesView.js";
+import { initTopicView, showTopic, setTopicProbe, currentTopic, closeTopic } from "../views/topicView.js";
 import CONFIG from "../config.js";
 
 // robotStatusPublisher.py publishes once a second.
@@ -12,6 +14,8 @@ const FRESHNESS_PERIOD_MS = 1000;
 const CONFIRM_WINDOW_MS = 5000;
 const HIGH_USAGE_PERCENT = 85; // CPU/memory: red from here up
 const WEAK_SIGNAL_PERCENT = 30; // Wi-Fi: red from here down (high signal is good)
+const PROCESSES_PERIOD_MS = 2000;
+const TOPIC_WATCH_PERIOD_MS = 2000;
 
 let _stopMonitor = null;
 let _stopConnection = null;
@@ -24,6 +28,11 @@ let _session = 0;
 let _connected = false;
 let _status = null; // last robot status message
 let _openList = null; // "nodes" | "topics" | null
+let _openProcs = null;
+let _procsTimer = null;
+let _procsToken = 0;
+let _topicTimer = null;
+let _stopProbe = null;
 let _machines = [];
 let _powerStates = {};
 const _armed = new Map(); // button -> timeout id, for armed (awaiting confirmation) shutdown buttons
@@ -35,7 +44,8 @@ function _cacheElements() {
     "cpu-val", "cpu-bar", "memory-val", "memory-bar", "memory-sub", "wifi-val", "wifi-bar", "wifi-sub",
     "nodes-val", "topics-val", "nodes-card", "topics-card", "dash-cards", "dash-connection",
     "dash-connection-text", "dash-list", "dash-list-title", "dash-list-filter", "dash-list-items",
-    "dash-list-close", "dash-power-grid",
+    "dash-list-close", "dash-power-grid", "cpu-card", "memory-card", "gpu-card", "gpu-val", "gpu-bar", "gpu-sub",
+    "dash-procs", "dash-procs-close", "dash-topic", "dash-topic-back", "dash-topic-close",
   ]) {
     _els[id] = document.getElementById(id);
   }
@@ -76,6 +86,17 @@ function _updateCards(data) {
   _els["wifi-val"].title = wifi.main;
   _setBar(_els["wifi-bar"], wifi.signal, _weakSignal);
   _els["wifi-sub"].textContent = wifi.sub;
+
+  const gpu = data.gpu;
+  _els["gpu-val"].textContent = gpu ? `${Number(gpu.percent).toFixed(0)}%` : "None";
+  _setBar(_els["gpu-bar"], gpu?.percent ?? 0, _highUsage);
+  _els["gpu-sub"].textContent = !gpu
+    ? "No NVIDIA or Jetson GPU found"
+    : gpu.memory_total_mb
+      ? `${(gpu.memory_used_mb / 1024).toFixed(1)} / ${(gpu.memory_total_mb / 1024).toFixed(1)} GB · ${gpu.name}`
+      : gpu.name;
+  _els["gpu-sub"].title = _els["gpu-sub"].textContent;
+  _renderMachineCards();
 
   _els["nodes-val"].textContent = data.nodes_count;
   _els["topics-val"].textContent = data.topics_count;
@@ -126,14 +147,130 @@ function _renderList() {
   list.replaceChildren(
     ...shown.map((name) => {
       const li = document.createElement("li");
-      li.textContent = name;
+      if (_openList === "topics") {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "dash-topic-link";
+        button.textContent = name;
+        button.title = "Rate, bandwidth and messages (echo)";
+        button.addEventListener("click", () => _openTopic(name));
+        li.append(button);
+      } else {
+        li.textContent = name;
+      }
       return li;
     }),
   );
 }
 
+function _closeProcs() {
+  _openProcs?.card.setAttribute("aria-expanded", "false");
+  _openProcs = null;
+  _procsToken++;
+  clearInterval(_procsTimer);
+  _procsTimer = null;
+  _els["dash-procs"].hidden = true;
+}
+
+function _closeTopic() {
+  closeTopic();
+  clearInterval(_topicTimer);
+  _topicTimer = null;
+  _els["dash-topic"].hidden = true;
+}
+
+function _closeList() {
+  _openList = null;
+  _els["dash-list"].hidden = true;
+  _els["nodes-card"].setAttribute("aria-expanded", "false");
+  _els["topics-card"].setAttribute("aria-expanded", "false");
+}
+
+function _pollProcesses() {
+  const token = _procsToken;
+  callProcesses(_openProcs.machine)
+    .then((data) => token === _procsToken && setProcesses(data))
+    .catch((err) => token === _procsToken && setProcesses(null, `No process list: ${err?.message || err}`));
+}
+
+function _toggleProcesses(card, machine, title, sortKey) {
+  const same = _openProcs?.card === card;
+  _closeProcs();
+  if (same) return;
+  _closeList();
+  _closeTopic();
+  _openProcs = { machine, card };
+  card.setAttribute("aria-expanded", "true");
+  showProcesses(title, sortKey);
+  _els["dash-procs"].hidden = false;
+  _pollProcesses();
+  _procsTimer = setInterval(() => {
+    if (_procsToken && _openProcs) _pollProcesses();
+  }, PROCESSES_PERIOD_MS);
+}
+
+function _openTopic(name) {
+  _closeList();
+  _els["topics-card"].setAttribute("aria-expanded", "true");
+  showTopic(name);
+  _els["dash-topic"].hidden = false;
+  publishTopicWatch(name);
+  clearInterval(_topicTimer);
+  _topicTimer = setInterval(() => publishTopicWatch(name), TOPIC_WATCH_PERIOD_MS);
+}
+
+function _machineCard(m) {
+  const card = document.createElement("button");
+  card.className = "card dash-card-button";
+  card.dataset.usage = m.id;
+  card.setAttribute("aria-expanded", "false");
+  card.innerHTML = `
+    <h3 class="card-title"><img src="assets/cards/cpu.svg" class="card-icon" alt="" /><span></span></h3>
+    <p class="card-value">--</p>
+    <div class="dash-bar"><div class="dash-bar-fill"></div></div>
+    <p class="dash-card-sub"></p>`;
+  card.querySelector(".card-title span").textContent = m.name;
+  card.addEventListener("click", () => _toggleProcesses(card, m.id, `Processes · ${m.name}`, "cpu"), {
+    signal: _abortController.signal,
+  });
+  return card;
+}
+
+function _renderMachineCards() {
+  for (const m of _machines) {
+    const card = _els["dash-cards"].querySelector(`[data-usage="${m.id}"]`);
+    if (!card) continue;
+    const state = _powerStates[m.id];
+    const s = state?.status;
+    card.hidden = !!s?.hostname && s.hostname === _status?.hostname;
+    const usage = state?.online ? s?.usage : null;
+    const value = card.querySelector(".card-value");
+    const sub = card.querySelector(".dash-card-sub");
+    if (!usage) {
+      value.textContent = state?.online ? "Online" : "Offline";
+      _setBar(card.querySelector(".dash-bar-fill"), 0, _highUsage);
+      sub.textContent = state?.online
+        ? "Update its powerNode.py to see its usage"
+        : s ? "No heartbeat from its power node" : "No power node seen";
+      card.disabled = !state?.online;
+      continue;
+    }
+    card.disabled = false;
+    value.textContent = `CPU ${Number(usage.cpu).toFixed(0)}%`;
+    _setBar(card.querySelector(".dash-bar-fill"), usage.cpu, _highUsage);
+    sub.textContent = [
+      `Memory ${Number(usage.memory.percent).toFixed(0)}%`,
+      usage.gpu ? `GPU ${Number(usage.gpu.percent).toFixed(0)}%` : "no GPU",
+    ].join(" · ");
+  }
+}
+
 function _toggleList(which) {
   _openList = _openList === which ? null : which;
+  if (_openList) {
+    _closeProcs();
+    _closeTopic();
+  }
   _els["dash-list"].hidden = !_openList;
   _els["nodes-card"].setAttribute("aria-expanded", String(_openList === "nodes"));
   _els["topics-card"].setAttribute("aria-expanded", String(_openList === "topics"));
@@ -237,7 +374,9 @@ function _buildPower() {
   });
 
   grid.replaceChildren(...cards, all);
+  for (const m of _machines) _els["dash-cards"].insertBefore(_machineCard(m), _els["nodes-card"]);
   _renderPower();
+  _renderMachineCards();
 }
 
 function _renderPower() {
@@ -298,6 +437,35 @@ export async function initDashboard() {
   _els["topics-card"].addEventListener("click", () => _toggleList("topics"), { signal });
   _els["dash-list-close"].addEventListener("click", () => _toggleList(_openList), { signal });
   _els["dash-list-filter"].addEventListener("input", _renderList, { signal });
+  _els["cpu-card"].addEventListener("click", () => _toggleProcesses(_els["cpu-card"], null, "Processes · this computer", "cpu"), { signal });
+  _els["memory-card"].addEventListener("click", () => _toggleProcesses(_els["memory-card"], null, "Processes · this computer", "memory_mb"), { signal });
+  _els["gpu-card"].addEventListener("click", () => _toggleProcesses(_els["gpu-card"], null, "Processes · this computer", "gpu_memory_mb"), { signal });
+  _els["dash-procs-close"].addEventListener("click", _closeProcs, { signal });
+  _els["dash-topic-back"].addEventListener("click", () => {
+    _closeTopic();
+    _toggleList("topics");
+  }, { signal });
+  _els["dash-topic-close"].addEventListener("click", () => {
+    _closeTopic();
+    _els["topics-card"].setAttribute("aria-expanded", "false");
+  }, { signal });
+  initProcessesView({
+    title: document.getElementById("dash-procs-title"),
+    filter: document.getElementById("dash-procs-filter"),
+    state: document.getElementById("dash-procs-state"),
+    head: document.getElementById("dash-procs-head"),
+    body: document.getElementById("dash-procs-body"),
+  }, signal);
+  initTopicView({
+    name: document.getElementById("dash-topic-name"),
+    stats: document.getElementById("dash-topic-stats"),
+    error: document.getElementById("dash-topic-error"),
+    echo: document.getElementById("dash-topic-echo"),
+    pause: document.getElementById("dash-topic-pause"),
+  }, signal);
+  _stopProbe = subscribeTopicProbe((data) => {
+    if (data.topic === currentTopic()) setTopicProbe(data);
+  });
 
   initLogsView(signal);
   _stopLogs = startLogs(renderLogs);
@@ -309,14 +477,18 @@ export async function initDashboard() {
   _stopPower = startPowerMonitor(_machines, (states) => {
     _powerStates = states;
     _renderPower();
+    _renderMachineCards();
   });
   console.log("[dashboard] Status monitoring started.");
 }
 
 export function destroyDashboard() {
   _session++;
-  [_stopMonitor, _stopConnection, _stopPower, _stopLogs].forEach((stop) => stop && stop());
-  _stopMonitor = _stopConnection = _stopPower = _stopLogs = null;
+  [_stopMonitor, _stopConnection, _stopPower, _stopLogs, _stopProbe].forEach((stop) => stop && stop());
+  _stopMonitor = _stopConnection = _stopPower = _stopLogs = _stopProbe = null;
+  if (_els["dash-procs"]) _closeProcs();
+  if (_els["dash-topic"]) _closeTopic();
+  _els["dash-cards"]?.querySelectorAll("[data-usage]").forEach((card) => card.remove());
   destroyLogsView();
   clearInterval(_freshnessTimer);
   _freshnessTimer = null;

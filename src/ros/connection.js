@@ -674,6 +674,21 @@ export function subscribePowerStatus(machineId, callback) {
   return _subscribeJson(topic, callback, `power status from ${machineId}`);
 }
 
+export function callProcesses(machineId) {
+  const name = machineId ? `/fbot_webclient/power/${machineId}/processes` : "/fbot_webclient/processes";
+  return _callJsonTrigger(createService(name, "std_srvs/Trigger"));
+}
+
+const _topicProbe = createTopic("/fbot_webclient/topic_probe", "std_msgs/String");
+export function subscribeTopicProbe(callback) {
+  return _subscribeJson(_topicProbe, callback, "topic probe");
+}
+
+const _topicWatch = createTopic("/fbot_webclient/topic_probe/watch", "std_msgs/String");
+export function publishTopicWatch(topic) {
+  _topicWatch.publish(new ROSLIB.Message({ data: JSON.stringify({ topic }) }));
+}
+
 export function callPowerShutdown(machineId) {
   const client = createService(`/fbot_webclient/power/${machineId}/shutdown`, "std_srvs/Trigger");
   return new Promise((resolve, reject) => {

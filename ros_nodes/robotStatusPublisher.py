@@ -1,21 +1,30 @@
 import json
+import socket
 import subprocess
 
-import psutil
 import rclpy
 from rclpy.node import Node
 from std_msgs.msg import String
+from std_srvs.srv import Trigger
 
 from localIp import local_ip
+from systemUsage import SystemUsage
+from topicProbe import TopicProbe
 
 
 class RobotStatusPublisher(Node):
     def __init__(self):
         super().__init__("robot_status_publisher")
         self._pub = self.create_publisher(String, "/fbot_webclient/robot_status", 10)
-        # The first cpu_percent(interval=None) has no baseline and returns 0.0.
-        psutil.cpu_percent(interval=None)
+        self._usage = SystemUsage()
+        self.create_service(Trigger, "/fbot_webclient/processes", self._on_processes)
+        self._probe = TopicProbe(self)
         self.create_timer(1.0, self._publish)
+
+    def _on_processes(self, _request, response):
+        response.success = True
+        response.message = json.dumps(self._usage.processes())
+        return response
 
     def _publish(self):
         nodes = self._get_nodes()
@@ -23,8 +32,8 @@ class RobotStatusPublisher(Node):
         msg = String()
         msg.data = json.dumps(
             {
-                "cpu": self._get_cpu(),
-                "memory": self._get_memory(),
+                "hostname": socket.gethostname(),
+                **self._usage.summary(),
                 "wifi": self._get_wifi(),
                 "nodes": nodes,
                 "nodes_count": len(nodes),
@@ -36,20 +45,6 @@ class RobotStatusPublisher(Node):
             self._pub.publish(msg)
         except Exception as e:
             self.get_logger().error(f"Failed to publish status: {e}")
-
-    def _get_cpu(self):
-        return psutil.cpu_percent(interval=None)
-
-    def _get_memory(self):
-        mem = psutil.virtual_memory()
-        gib_factor = 1024**3
-
-        return {
-            "total_gb": round(mem.total / gib_factor, 1),
-            "available_gb": round(mem.available / gib_factor, 1),
-            "used_gb": round(mem.used / gib_factor, 1),
-            "percent": mem.percent,
-        }
 
     def _get_wifi(self):
         try:

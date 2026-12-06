@@ -1,0 +1,132 @@
+import glob
+import os
+import shutil
+import subprocess
+import time
+
+import psutil
+
+JETSON_LOAD_FILES = [
+    "/sys/devices/gpu.0/load",
+    "/sys/devices/platform/gpu.0/load",
+    "/sys/devices/17000000.ga10b/load",
+    "/sys/devices/platform/17000000.ga10b/load",
+    "/sys/devices/platform/17000000.gpu/load",
+    "/sys/devices/platform/bus@0/17000000.gpu/load",
+]
+SMI_TIMEOUT_S = 2
+CPU_SAMPLE_S = 0.5
+COMMAND_CHARS = 160
+PYTHONS = {"python", "python3", "python3.10", "python3.11", "python3.12"}
+
+
+def _smi(*query):
+    out = subprocess.run(["nvidia-smi", *query, "--format=csv,noheader,nounits"], capture_output=True,
+                         text=True, timeout=SMI_TIMEOUT_S)
+    if out.returncode != 0:
+        raise OSError(out.stderr.strip())
+    return [[f.strip() for f in line.split(",")] for line in out.stdout.splitlines() if line.strip()]
+
+
+def _jetson_load_file():
+    for path in JETSON_LOAD_FILES + sorted(glob.glob("/sys/devices/platform/*gpu*/load")) \
+            + sorted(glob.glob("/sys/devices/platform/bus@0/*gpu*/load")):
+        if os.access(path, os.R_OK):
+            return path
+    return None
+
+
+class SystemUsage:
+    def __init__(self):
+        psutil.cpu_percent(interval=None)
+        self._nvidia = shutil.which("nvidia-smi") is not None
+        self._jetson_load = _jetson_load_file()
+
+    def cpu(self):
+        return psutil.cpu_percent(interval=None)
+
+    def memory(self):
+        mem = psutil.virtual_memory()
+        gib = 1024 ** 3
+        return {"total_gb": round(mem.total / gib, 1), "available_gb": round(mem.available / gib, 1),
+                "used_gb": round(mem.used / gib, 1), "percent": mem.percent}
+
+    def gpu(self):
+        if self._nvidia:
+            try:
+                util, used, total, name = _smi("--query-gpu=utilization.gpu,memory.used,memory.total,name")[0][:4]
+                return {"name": name, "percent": float(util), "memory_used_mb": float(used),
+                        "memory_total_mb": float(total)}
+            except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
+                pass
+        if self._jetson_load:
+            try:
+                with open(self._jetson_load) as f:
+                    load = int(f.read().strip())
+            except (OSError, ValueError):
+                return None
+            return {"name": "Jetson GPU (shared memory)", "percent": load / 10.0, "memory_used_mb": None,
+                    "memory_total_mb": None}
+        return None
+
+    def summary(self):
+        return {"cpu": self.cpu(), "memory": self.memory(), "gpu": self.gpu()}
+
+    def _gpu_memory_by_pid(self):
+        if not self._nvidia:
+            return {}
+        try:
+            rows = _smi("--query-compute-apps=pid,used_memory")
+        except (OSError, subprocess.TimeoutExpired):
+            return {}
+        used = {}
+        for row in rows:
+            try:
+                used[int(row[0])] = used.get(int(row[0]), 0.0) + float(row[1])
+            except (ValueError, IndexError):
+                continue
+        return used
+
+    def processes(self):
+        procs = []
+        for p in psutil.process_iter(["pid", "name", "cmdline", "username"]):
+            try:
+                p.cpu_percent(None)
+                procs.append(p)
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        time.sleep(CPU_SAMPLE_S)
+        cores = psutil.cpu_count() or 1
+        gpu_mem = self._gpu_memory_by_pid()
+        rows = []
+        for p in procs:
+            try:
+                with p.oneshot():
+                    cpu = p.cpu_percent(None) / cores
+                    rss = p.memory_info().rss
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+            if rss == 0:
+                continue
+            cmdline = p.info["cmdline"] or []
+            rows.append({"pid": p.pid, "name": display_name(p.info["name"] or "?", cmdline),
+                         "user": p.info["username"], "cpu": round(cpu, 1), "memory_mb": round(rss / 2 ** 20, 1),
+                         "gpu_memory_mb": gpu_mem.get(p.pid),
+                         "command": " ".join(cmdline)[:COMMAND_CHARS]})
+        rows.sort(key=lambda r: r["cpu"], reverse=True)
+        return {"processes": rows, "cores": cores, "gpu_per_process": self._nvidia}
+
+
+def display_name(name, cmdline):
+    for arg in cmdline:
+        if arg.startswith("__node:="):
+            return arg.split(":=", 1)[1]
+    if name in PYTHONS or os.path.basename(cmdline[0] if cmdline else "") in PYTHONS:
+        args = cmdline[1:]
+        while args and args[0].startswith("-"):
+            flag = args.pop(0)
+            if flag == "-m" and args:
+                return args[0]
+        if args:
+            return os.path.basename(args[0])
+    return name

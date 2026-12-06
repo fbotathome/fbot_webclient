@@ -28,6 +28,7 @@ from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
 from localIp import local_ip
+from systemUsage import SystemUsage
 
 POWEROFF_CMD = ["sudo", "-n", "/usr/bin/systemctl", "poweroff"]
 
@@ -53,6 +54,8 @@ class PowerNode(Node):
         prefix = f"/fbot_webclient/power/{machine}"
         self._status_pub = self.create_publisher(String, f"{prefix}/status", 10)
         self.create_service(Trigger, f"{prefix}/shutdown", self._on_shutdown)
+        self._usage = SystemUsage()
+        self.create_service(Trigger, f"{prefix}/processes", self._on_processes)
         self.create_timer(1.0, self._publish_status)
         self._publish_status()
         self.get_logger().info(
@@ -70,7 +73,13 @@ class PowerNode(Node):
             "uptime_s": int(time.time() - psutil.boot_time()),
             "can_shutdown": self._can_shutdown,
             "dry_run": self._dry_run,
+            "usage": self._usage.summary(),
         })))
+
+    def _on_processes(self, _request, response):
+        response.success = True
+        response.message = json.dumps(self._usage.processes())
+        return response
 
     def _on_shutdown(self, _request, response):
         if self._shutting_down:

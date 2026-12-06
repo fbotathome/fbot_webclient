@@ -107,11 +107,12 @@
                     </div>
 
                     <section class="cards" id="dash-cards">
-                        <div class="card">
+                        <button class="card dash-card-button" id="cpu-card" aria-expanded="false">
                             <h3 class="card-title">
                                 <img
                                     src="assets/cards/cpu.svg"
                                     class="card-icon"
+                                    alt=""
                                 />
                                 <span>CPU</span>
                             </h3>
@@ -119,12 +120,14 @@
                             <div class="dash-bar">
                                 <div class="dash-bar-fill" id="cpu-bar"></div>
                             </div>
-                        </div>
-                        <div class="card">
+                            <p class="dash-card-sub">Show processes</p>
+                        </button>
+                        <button class="card dash-card-button" id="memory-card" aria-expanded="false">
                             <h3 class="card-title">
                                 <img
                                     src="assets/cards/hard-drive.svg"
                                     class="card-icon"
+                                    alt=""
                                 />
                                 <span>Memory</span>
                             </h3>
@@ -136,7 +139,22 @@
                                 ></div>
                             </div>
                             <p class="dash-card-sub" id="memory-sub"></p>
-                        </div>
+                        </button>
+                        <button class="card dash-card-button" id="gpu-card" aria-expanded="false">
+                            <h3 class="card-title">
+                                <img
+                                    src="assets/cards/gpu.svg"
+                                    class="card-icon"
+                                    alt=""
+                                />
+                                <span>GPU</span>
+                            </h3>
+                            <p class="card-value" id="gpu-val">--</p>
+                            <div class="dash-bar">
+                                <div class="dash-bar-fill" id="gpu-bar"></div>
+                            </div>
+                            <p class="dash-card-sub" id="gpu-sub"></p>
+                        </button>
                         <div class="card">
                             <h3 class="card-title">
                                 <img
@@ -202,6 +220,48 @@
                             </button>
                         </div>
                         <ul id="dash-list-items" class="dash-list-items"></ul>
+                    </section>
+
+                    <section class="dash-list" id="dash-procs" hidden>
+                        <div class="dash-list-header">
+                            <h2 id="dash-procs-title">Processes</h2>
+                            <input
+                                id="dash-procs-filter"
+                                class="dash-list-filter"
+                                type="search"
+                                placeholder="Filter…"
+                                autocomplete="off"
+                                aria-label="Filter processes"
+                            />
+                            <button id="dash-procs-close" class="dash-btn">
+                                Close
+                            </button>
+                        </div>
+                        <p id="dash-procs-state" class="dash-procs-state" aria-live="polite"></p>
+                        <div class="dash-procs-scroll">
+                            <table class="dash-procs-table">
+                                <thead id="dash-procs-head"></thead>
+                                <tbody id="dash-procs-body"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="dash-list" id="dash-topic" hidden>
+                        <div class="dash-list-header">
+                            <button id="dash-topic-back" class="dash-btn">
+                                ← Topics
+                            </button>
+                            <h2 id="dash-topic-name" class="dash-topic-name"></h2>
+                            <button id="dash-topic-pause" class="dash-btn" aria-pressed="false">
+                                Pause echo
+                            </button>
+                            <button id="dash-topic-close" class="dash-btn">
+                                Close
+                            </button>
+                        </div>
+                        <div id="dash-topic-stats" class="dash-topic-stats" aria-live="polite"></div>
+                        <p id="dash-topic-error" class="dash-topic-error" hidden></p>
+                        <pre id="dash-topic-echo" class="dash-topic-echo"></pre>
                     </section>
 
                     <section class="logs" id="dash-logs">
