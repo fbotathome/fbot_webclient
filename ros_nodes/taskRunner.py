@@ -572,7 +572,7 @@ class TaskRunner(Node):
             outcome, error = "stopped", False
         elif is_launch:
             # Meant to run until stopped; `ros2 launch` exits 0 even when its nodes died.
-            detail = "exit code 0" if code == 0 else _describe_exit(code)
+            detail = "all its nodes exited, see the output" if code == 0 else _describe_exit(code)
             outcome = f"{'failed to start' if state == 'starting' else 'ended by itself'} ({detail})"
             error = True
         elif state == "starting" and code != 0:
