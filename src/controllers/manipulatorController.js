@@ -72,7 +72,7 @@ export function startManipulator() {
     });
     if (armJoints && _onJointPositions) _onJointPositions(getCurrentJointPositions());
   });
-  console.log("[manipulator] subscribed to /xarm/joint_states");
+  console.log("[manipulator] subscribed to /xarm/joint_states, /joint_states until it publishes");
 }
 
 function _emitCollisionStatus(status) {

@@ -241,8 +241,21 @@ const _jointStates = createTopic(TOPICS.jointStates.name, TOPICS.jointStates.typ
   throttle_rate: 100,
   queue_length: 1,
 });
+const _allJointStates = createTopic("/joint_states", TOPICS.jointStates.type, {
+  throttle_rate: 100,
+  queue_length: 1,
+});
 export function subscribeJointStates(callback) {
-  return trackSubscription(_jointStates, callback);
+  let stopAll = trackSubscription(_allJointStates, callback);
+  const stopArm = trackSubscription(_jointStates, (msg) => {
+    stopAll();
+    stopAll = () => {};
+    callback(msg);
+  });
+  return () => {
+    stopArm();
+    stopAll();
+  };
 }
 
 function _subscribeJson(topic, callback, label) {
