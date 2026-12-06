@@ -112,102 +112,112 @@
                     </div>
 
                     <section class="cards" id="dash-cards">
-                        <button class="card dash-card-button" id="cpu-card" aria-expanded="false">
-                            <h3 class="card-title">
-                                <img
-                                    src="assets/cards/cpu.svg"
-                                    class="card-icon"
-                                    alt=""
-                                />
-                                <span>CPU</span>
-                            </h3>
-                            <p class="card-value" id="cpu-val">--</p>
-                            <div class="dash-bar">
-                                <div class="dash-bar-fill" id="cpu-bar"></div>
+                        <div class="dash-group" id="dash-group-local">
+                            <h3 class="dash-group-title" id="dash-local-title">This computer</h3>
+                            <div class="dash-group-metrics">
+                                <button class="card dash-card-button" id="cpu-card" aria-expanded="false">
+                                    <h3 class="card-title">
+                                        <img
+                                            src="assets/cards/cpu.svg"
+                                            class="card-icon"
+                                            alt=""
+                                        />
+                                        <span>CPU</span>
+                                    </h3>
+                                    <p class="card-value" id="cpu-val">--</p>
+                                    <div class="dash-bar">
+                                        <div class="dash-bar-fill" id="cpu-bar"></div>
+                                    </div>
+                                    <p class="dash-card-sub">Show processes</p>
+                                </button>
+                                <button class="card dash-card-button" id="memory-card" aria-expanded="false">
+                                    <h3 class="card-title">
+                                        <img
+                                            src="assets/cards/hard-drive.svg"
+                                            class="card-icon"
+                                            alt=""
+                                        />
+                                        <span>Memory</span>
+                                    </h3>
+                                    <p class="card-value" id="memory-val">--</p>
+                                    <div class="dash-bar">
+                                        <div
+                                            class="dash-bar-fill"
+                                            id="memory-bar"
+                                        ></div>
+                                    </div>
+                                    <p class="dash-card-sub" id="memory-sub"></p>
+                                </button>
+                                <button class="card dash-card-button" id="gpu-card" aria-expanded="false">
+                                    <h3 class="card-title">
+                                        <img
+                                            src="assets/cards/gpu.svg"
+                                            class="card-icon"
+                                            alt=""
+                                        />
+                                        <span>GPU</span>
+                                    </h3>
+                                    <p class="card-value" id="gpu-val">--</p>
+                                    <div class="dash-bar">
+                                        <div class="dash-bar-fill" id="gpu-bar"></div>
+                                    </div>
+                                    <p class="dash-card-sub" id="gpu-sub"></p>
+                                </button>
                             </div>
-                            <p class="dash-card-sub">Show processes</p>
-                        </button>
-                        <button class="card dash-card-button" id="memory-card" aria-expanded="false">
-                            <h3 class="card-title">
-                                <img
-                                    src="assets/cards/hard-drive.svg"
-                                    class="card-icon"
-                                    alt=""
-                                />
-                                <span>Memory</span>
-                            </h3>
-                            <p class="card-value" id="memory-val">--</p>
-                            <div class="dash-bar">
-                                <div
-                                    class="dash-bar-fill"
-                                    id="memory-bar"
-                                ></div>
-                            </div>
-                            <p class="dash-card-sub" id="memory-sub"></p>
-                        </button>
-                        <button class="card dash-card-button" id="gpu-card" aria-expanded="false">
-                            <h3 class="card-title">
-                                <img
-                                    src="assets/cards/gpu.svg"
-                                    class="card-icon"
-                                    alt=""
-                                />
-                                <span>GPU</span>
-                            </h3>
-                            <p class="card-value" id="gpu-val">--</p>
-                            <div class="dash-bar">
-                                <div class="dash-bar-fill" id="gpu-bar"></div>
-                            </div>
-                            <p class="dash-card-sub" id="gpu-sub"></p>
-                        </button>
-                        <div class="card dash-general">
-                            <h3 class="card-title">
-                                <img
-                                    src="assets/cards/wifi.svg"
-                                    class="card-icon"
-                                />
-                                <span>Network</span>
-                            </h3>
-                            <p class="card-value dash-card-text" id="wifi-val">
-                                --
-                            </p>
-                            <div class="dash-bar">
-                                <div class="dash-bar-fill" id="wifi-bar"></div>
-                            </div>
-                            <p class="dash-card-sub" id="wifi-sub"></p>
                         </div>
-                        <button
-                            class="card dash-card-button dash-general"
-                            id="nodes-card"
-                            data-list="nodes"
-                            aria-expanded="false"
-                        >
-                            <h3 class="card-title">
-                                <img
-                                    src="assets/cards/radio.svg"
-                                    class="card-icon"
-                                />
-                                <span>Nodes</span>
-                            </h3>
-                            <p class="card-value" id="nodes-val">--</p>
-                            <p class="dash-card-sub">Show list</p>
-                        </button>
-                        <button
-                            class="card dash-card-button dash-general"
-                            id="topics-card"
-                            data-list="topics"
-                            aria-expanded="false"
-                        >
-                            <h3 class="card-title">
-                                <img
-                                    src="assets/cards/list.svg"
-                                    class="card-icon"
-                                />
-                                <span>Topics</span>
-                            </h3>
-                            <p class="card-value" id="topics-val">--</p>
-                            <p class="dash-card-sub">Show list</p>
-                        </button>
+                        <div class="dash-group" id="dash-group-ros">
+                            <h3 class="dash-group-title">ROS</h3>
+                            <div class="dash-group-metrics">
+                                <div class="card">
+                                    <h3 class="card-title">
+                                        <img
+                                            src="assets/cards/wifi.svg"
+                                            class="card-icon"
+                                        />
+                                        <span>Network</span>
+                                    </h3>
+                                    <p class="card-value dash-card-text" id="wifi-val">
+                                        --
+                                    </p>
+                                    <div class="dash-bar">
+                                        <div class="dash-bar-fill" id="wifi-bar"></div>
+                                    </div>
+                                    <p class="dash-card-sub" id="wifi-sub"></p>
+                                </div>
+                                <button
+                                    class="card dash-card-button"
+                                    id="nodes-card"
+                                    data-list="nodes"
+                                    aria-expanded="false"
+                                >
+                                    <h3 class="card-title">
+                                        <img
+                                            src="assets/cards/radio.svg"
+                                            class="card-icon"
+                                        />
+                                        <span>Nodes</span>
+                                    </h3>
+                                    <p class="card-value" id="nodes-val">--</p>
+                                    <p class="dash-card-sub">Show list</p>
+                                </button>
+                                <button
+                                    class="card dash-card-button"
+                                    id="topics-card"
+                                    data-list="topics"
+                                    aria-expanded="false"
+                                >
+                                    <h3 class="card-title">
+                                        <img
+                                            src="assets/cards/list.svg"
+                                            class="card-icon"
+                                        />
+                                        <span>Topics</span>
+                                    </h3>
+                                    <p class="card-value" id="topics-val">--</p>
+                                    <p class="dash-card-sub">Show list</p>
+                                </button>
+                            </div>
+                        </div>
                     </section>
 
                     <section class="dash-health" id="dash-health" aria-label="Robot health" hidden>

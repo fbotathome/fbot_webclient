@@ -46,7 +46,7 @@ function _cacheElements() {
     "nodes-val", "topics-val", "nodes-card", "topics-card", "dash-cards", "dash-connection",
     "dash-connection-text", "dash-list", "dash-list-title", "dash-list-filter", "dash-list-items",
     "dash-list-close", "dash-power-grid", "cpu-card", "memory-card", "gpu-card",
-    "dash-health", "dash-health-base", "dash-health-sensors",
+    "dash-health", "dash-health-base", "dash-health-sensors", "dash-local-title", "dash-group-ros",
     "dash-procs", "dash-procs-close", "dash-topic", "dash-topic-back", "dash-topic-close",
   ]) {
     _els[id] = document.getElementById(id);
@@ -65,10 +65,10 @@ const _weakSignal = (p) => p <= WEAK_SIGNAL_PERCENT;
 
 function _formatWifi(wifi) {
   if (!wifi) return { main: "N/A", sub: "", signal: 0 };
-  if (!wifi.ssid) return { main: wifi.type || "Disconnected", sub: wifi.ip ? `IP ${wifi.ip}` : "", signal: 0 };
+  if (!wifi.ssid) return { main: wifi.type || "Disconnected", sub: wifi.ip ?? "", signal: 0 };
   const parts = [];
   if (wifi.signal != null) parts.push(`Signal ${wifi.signal}%`);
-  if (wifi.ip) parts.push(`IP ${wifi.ip}`);
+  if (wifi.ip) parts.push(wifi.ip);
   return { main: wifi.ssid, sub: parts.join(" · "), signal: wifi.signal ?? 0 };
 }
 
@@ -89,9 +89,9 @@ function _usage(kind, data) {
   const gpu = data.gpu;
   if (!gpu) return { percent: null, sub: "No NVIDIA or Jetson GPU found" };
   const sub = gpu.memory_total_mb
-    ? `VRAM ${(gpu.memory_used_mb / 1024).toFixed(1)} / ${(gpu.memory_total_mb / 1024).toFixed(1)} GB`
+    ? `${(gpu.memory_used_mb / 1024).toFixed(1)} / ${(gpu.memory_total_mb / 1024).toFixed(1)} GB`
     : "Shares system memory";
-  return { percent: gpu.percent, sub, title: gpu.name, temp: data.temperatures?.gpu };
+  return { percent: gpu.percent, sub, title: `${gpu.name} · ${sub}`, temp: data.temperatures?.gpu };
 }
 
 function _setTemp(card, temp) {
@@ -318,7 +318,7 @@ function _machineCard(m, kind) {
     <p class="card-value">--</p>
     <div class="dash-bar"><div class="dash-bar-fill"></div></div>
     <p class="dash-card-sub"></p>`;
-  card.querySelector(".card-title span").textContent = `${m.name} ${USAGE_LABELS[kind]}`;
+  card.querySelector(".card-title span").textContent = USAGE_LABELS[kind];
   const sortKey = kind === "memory" ? "memory_mb" : kind;
   card.addEventListener("click", () => _toggleProcesses(card, m.id, `Processes · ${m.name}`, sortKey), {
     signal: _abortController.signal,
@@ -326,31 +326,40 @@ function _machineCard(m, kind) {
   return card;
 }
 
+function _machineGroup(m) {
+  const group = document.createElement("div");
+  group.className = "dash-group";
+  group.dataset.machine = m.id;
+  const metrics = el("div", "dash-group-metrics");
+  metrics.append(...USAGE_KINDS.map((kind) => _machineCard(m, kind)));
+  group.append(el("h3", "dash-group-title", m.name), metrics);
+  return group;
+}
+
 function _renderMachineCards() {
   const local = _machines.find((m) => {
     const hostname = _powerStates[m.id]?.status?.hostname;
     return !!hostname && hostname === _status?.hostname;
   });
-  for (const kind of USAGE_KINDS) {
-    const label = USAGE_LABELS[kind];
-    _els[`${kind}-card`].querySelector(".card-title span").textContent = local ? `${local.name} ${label}` : label;
-  }
-  let remote = 0;
+  _els["dash-local-title"].textContent = local ? local.name : "This computer";
   for (const m of _machines) {
+    const group = _els["dash-cards"].querySelector(`[data-machine="${m.id}"]`);
+    if (!group) continue;
     const state = _powerStates[m.id];
     const s = state?.status;
     const usage = state?.online ? s?.usage : null;
-    const cards = [..._els["dash-cards"].querySelectorAll(`[data-usage="${m.id}"]`)];
-    cards.forEach((card, i) => {
-      card.hidden = (!!s?.hostname && s.hostname === _status?.hostname) || (!usage && i > 0);
+    group.hidden = !!s?.hostname && s.hostname === _status?.hostname;
+    [...group.querySelectorAll("[data-usage]")].forEach((card, i) => {
+      card.hidden = !usage && i > 0;
       card.classList.toggle("dash-machine-offline", !usage);
-      if (!card.hidden) remote++;
       if (usage) {
         card.disabled = false;
+        card.querySelector(".card-title span").textContent = USAGE_LABELS[card.dataset.kind];
         _fillUsageCard(card, card.dataset.kind, usage);
         return;
       }
-      card.querySelector(".card-title span").textContent = m.name;
+      card.querySelector(".card-title span").textContent = "Status";
+      _setTemp(card, null);
       card.querySelector(".card-value").textContent = state?.online ? "Online" : "Offline";
       _setBar(card.querySelector(".dash-bar-fill"), 0, _highUsage);
       card.querySelector(".dash-card-sub").textContent = state?.online
@@ -358,11 +367,7 @@ function _renderMachineCards() {
         : s ? "No heartbeat from its power node" : "No power node seen";
       card.disabled = !state?.online;
     });
-    if (usage) cards.forEach((card) => {
-      card.querySelector(".card-title span").textContent = `${m.name} ${USAGE_LABELS[card.dataset.kind]}`;
-    });
   }
-  _els["dash-cards"].classList.toggle("cards--solo", remote === 0);
 }
 
 function _toggleList(which) {
@@ -475,7 +480,7 @@ function _buildPower() {
 
   grid.replaceChildren(...cards, all);
   for (const m of _machines) {
-    for (const kind of USAGE_KINDS) _els["dash-cards"].append(_machineCard(m, kind));
+    _els["dash-cards"].insertBefore(_machineGroup(m), _els["dash-group-ros"]);
   }
   _renderPower();
   _renderMachineCards();
@@ -590,7 +595,7 @@ export function destroyDashboard() {
   _stopMonitor = _stopConnection = _stopPower = _stopLogs = _stopProbe = null;
   if (_els["dash-procs"]) _closeProcs();
   if (_els["dash-topic"]) _closeTopic();
-  _els["dash-cards"]?.querySelectorAll("[data-usage]").forEach((card) => card.remove());
+  _els["dash-cards"]?.querySelectorAll("[data-machine]").forEach((group) => group.remove());
   if (_els["dash-health-sensors"]) {
     _els["dash-health-sensors"].replaceChildren();
     delete _els["dash-health-sensors"].dataset.key;
