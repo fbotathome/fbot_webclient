@@ -23,7 +23,12 @@ from urllib.parse import unquote, urlsplit
 HANDSHAKE_TIMEOUT_S = 10  # an idle TCP connection must not hold its thread forever
 UPSTREAM_TIMEOUT_S = 5
 PUBLIC_FILES = ("/", "/index.html")
-PUBLIC_DIRS = ("/assets/", "/config/", "/css/", "/lib/", "/src/")  # the rest (.git, ros_nodes, ...) stays private
+PUBLIC_DIRS = ("/assets/", "/config/", "/css/", "/lib/", "/src/")
+
+
+def is_public(url_path):
+    path = posixpath.normpath(unquote(urlsplit(url_path).path))
+    return path in PUBLIC_FILES or path.startswith(PUBLIC_DIRS)
 
 
 def _pipe(client, upstream):
@@ -75,8 +80,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return None
-        path = posixpath.normpath(unquote(urlsplit(self.path).path))
-        if path not in PUBLIC_FILES and not path.startswith(PUBLIC_DIRS):
+        if not is_public(self.path):
             self.send_error(404)
             return None
         return super().send_head()
