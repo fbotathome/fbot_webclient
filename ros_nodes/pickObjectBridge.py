@@ -21,6 +21,7 @@ import copy
 import json
 import math
 import re
+import signal
 import time
 from collections import OrderedDict
 from functools import partial
@@ -33,6 +34,7 @@ from action_msgs.msg import GoalStatus
 from rclpy.action import ActionClient
 from rclpy.duration import Duration
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
 from geometry_msgs.msg import Pose, Vector3
 from sensor_msgs.msg import CameraInfo, Image
@@ -550,17 +552,33 @@ class PickObjectBridge(Node):
         self._publish_status("canceling", "Cancel requested")
         self._goal_handle.cancel_goal_async()
 
+    def cancel_running(self):
+        if self._goal_handle is None:
+            return
+        self.get_logger().warn("Shutting down: canceling the running task")
+        rclpy.spin_until_future_complete(self, self._goal_handle.cancel_goal_async(), timeout_sec=2.0)
+
+
+def _interrupt(_signum, _frame):
+    raise KeyboardInterrupt
+
 
 def main():
     parser = argparse.ArgumentParser(description="Web client pick-object bridge")
     parser.add_argument("--config", default=str(DEFAULT_CONFIG), help=f"YAML config (default {DEFAULT_CONFIG})")
     args, ros_args = parser.parse_known_args()
 
-    rclpy.init(args=ros_args)
+    signal.signal(signal.SIGINT, _interrupt)
+    signal.signal(signal.SIGTERM, _interrupt)
+    rclpy.init(args=ros_args, signal_handler_options=SignalHandlerOptions.NO)
     node = PickObjectBridge(load_config(args.config))
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        node.cancel_running()
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":
