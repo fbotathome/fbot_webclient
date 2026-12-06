@@ -50,6 +50,8 @@ from fbot_vision_msgs.msg import Detection3DArray
 DEFAULT_CONFIG = Path(__file__).resolve().parent / "config" / "pick_bridge.yaml"
 PUBLISH_PERIOD = 0.2  # s, max rate of the JSON detection summary, per camera
 CAMERAS_PERIOD = 1.0  # s, camera list re-announced so late browsers get it
+SNAPSHOT_MAX_AGE = 10.0
+DEPTH_MAX_AGE = 2.0
 SNAPSHOTS_KEPT = 30  # detection messages kept so a click on a slightly old frame still resolves
 TF_TIMEOUT = Duration(seconds=1.0)
 # m between the surface and the bottom of the placed object: objects slip a little in the
@@ -59,6 +61,7 @@ HELD_SYNC_PERIOD = 1.0  # s, held object re-checked against MoveIt's attached ob
 # A running task is probed this often: a restarted manipulation server answers a result request for
 # a goal it never had with STATUS_UNKNOWN, and the original request, sent to the old one, never ends.
 GOAL_CHECK_PERIOD = 5.0  # s
+SHUTDOWN_ACCEPT_WAIT = 5.0
 ACCEPT_TIMEOUT = 15.0  # s without the goal being accepted or rejected
 # Horizontal distance from the arm's base (target_frame origin) the xArm6 can still pick from:
 # beyond it IK reaches the object but approaching and lifting it in a straight line fail. Place
@@ -160,6 +163,7 @@ class PickObjectBridge(Node):
         self._seq = 0
         self._last_publish = {}  # camera id -> monotonic time
         self._goal_handle = None
+        self._send_future = None
         self._busy = False
         self._cancel_requested = False
         # Held object after a successful pick: {object_id, label, pose, size} (target frame).
@@ -269,7 +273,7 @@ class PickObjectBridge(Node):
         self._publish_cameras()
 
     def _on_depth(self, camera_id, msg):
-        self._depth[camera_id] = msg
+        self._depth[camera_id] = (msg, time.monotonic())
 
     def _on_camera_info(self, camera_id, msg):
         self._camera_info[camera_id] = msg
@@ -281,7 +285,7 @@ class PickObjectBridge(Node):
         self._last_publish[camera_id] = now
 
         self._seq += 1
-        self._snapshots[self._seq] = msg
+        self._snapshots[self._seq] = (msg, now)
         while len(self._snapshots) > SNAPSHOTS_KEPT:
             self._snapshots.popitem(last=False)
 
@@ -332,10 +336,14 @@ class PickObjectBridge(Node):
 
         try:
             req = json.loads(msg.data)
-            snapshot = self._snapshots[int(req["seq"])]
+            snapshot, received = self._snapshots[int(req["seq"])]
             det = snapshot.detections[int(req["index"])]
         except (ValueError, KeyError, IndexError, TypeError):
             self._publish_status("failed", "Selected detection is no longer available — click it again")
+            return
+        if time.monotonic() - received > SNAPSHOT_MAX_AGE:
+            self._publish_status("failed", f"That detection is over {SNAPSHOT_MAX_AGE:g} s old: is the camera "
+                                 "still publishing? Click a current one")
             return
 
         frame_id = det.header.frame_id or snapshot.header.frame_id
@@ -385,6 +393,7 @@ class PickObjectBridge(Node):
         future = self._action_client.send_goal_async(
             goal, feedback_callback=lambda feedback, sid=send_id: self._on_feedback(feedback, sid)
         )
+        self._send_future = future
         future.add_done_callback(lambda f: self._on_goal_response(f, label, send_id))
 
     # ---- place ----
@@ -442,9 +451,11 @@ class PickObjectBridge(Node):
     def _place_pose_at_pixel(self, camera_id, u, v, image_width, image_height):
         """Centre of the held object resting on the surface seen at pixel (u, v) of the
         detection image (image_width x image_height), in the target frame."""
-        depth_msg, info = self._depth.get(camera_id), self._camera_info.get(camera_id)
+        (depth_msg, received), info = self._depth.get(camera_id, (None, 0.0)), self._camera_info.get(camera_id)
         if depth_msg is None or info is None:
             raise ValueError(f"No depth image / camera_info from camera '{camera_id}'")
+        if time.monotonic() - received > DEPTH_MAX_AGE:
+            raise ValueError(f"No depth image from camera '{camera_id}' in the last {DEPTH_MAX_AGE:g} s")
         # Pixel in the camera_info's resolution, then in the depth image's.
         u_info, v_info = u * info.width / image_width, v * info.height / image_height
         depth = _depth_array(depth_msg)
@@ -562,14 +573,21 @@ class PickObjectBridge(Node):
         if self._goal_handle is None:
             self._publish_status("canceling", "Cancel requested: canceling as soon as the server accepts the goal")
             return
-        self._publish_status("canceling", "Cancel requested")
+        self._publish_status("canceling", "Cancel requested: an arm motion already under way still finishes")
         self._goal_handle.cancel_goal_async()
 
     def cancel_running(self):
-        if self._goal_handle is None:
+        if not self._busy:
             return
         self.get_logger().warn("Shutting down: canceling the running task")
-        rclpy.spin_until_future_complete(self, self._goal_handle.cancel_goal_async(), timeout_sec=2.0)
+        self._cancel_requested = True
+        if self._goal_handle is None and self._send_future is not None:
+            rclpy.spin_until_future_complete(self, self._send_future, timeout_sec=SHUTDOWN_ACCEPT_WAIT)
+            goal_handle = self._send_future.result() if self._send_future.done() else None
+            if goal_handle is not None and goal_handle.accepted:
+                self._goal_handle = goal_handle
+        if self._goal_handle is not None:
+            rclpy.spin_until_future_complete(self, self._goal_handle.cancel_goal_async(), timeout_sec=2.0)
 
 
 def _interrupt(_signum, _frame):
