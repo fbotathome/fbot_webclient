@@ -56,7 +56,7 @@ Pastas em {root}:
   _versions/v<N>/                          export yolov8 da versão N do Roboflow
   _models/v<N>/weights/best.pt             modelo treinado no dataset v<N> (e os pesos base, baixados aqui)
   _labels/{rodada}/{split}/{foto}.json     anotação COCO do modelo para cada foto
-  _roboflow/{rodada}.json                  o que já subiu: {"train/<foto>": {"id", "labeled"}}
+  _roboflow/{projeto}/{rodada}.json        o que já subiu a esse projeto: {"train/<foto>": {"id", "labeled"}}
 """
 
 import base64
@@ -97,6 +97,7 @@ MAX_IMAGE_CHARS = 16_000_000  # base64 de um JPEG de ~12 MB; uma foto 1920 px fi
 MAX_FRAME_AGE_S = 2.0
 # Vem da rede: vira nome de pasta (versão do dataset = nome do modelo treinado nela).
 VERSION_NAME = re.compile(r"v\d{1,5}")
+PROJECT_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 MAX_EPOCHS = 1000
 TRAIN_SCRIPT = Path(__file__).resolve().with_name("labelerTrain.py")
 SUBPROCESS_ENV = {"PYTHONUNBUFFERED": "1", "YOLO_AUTOINSTALL": "false"}  # never pip install mid-competition
@@ -544,10 +545,12 @@ class LabelerNode(Node):
         labels_dir = self._root / "_labels" / round_name
         if with_labels and not labels_dir.is_dir():
             raise ValueError(f"Label {round_name} with a model first")
-        state_path = self._root / "_roboflow" / f"{round_name}.json"
 
         def work(job):
             roboflow = Roboflow(load_config())
+            if not PROJECT_NAME.fullmatch(roboflow.project):
+                raise RuntimeError(f"Bad ROBOFLOW_PROJECT {roboflow.project!r}")
+            state_path = self._root / "_roboflow" / roboflow.project / f"{round_name}.json"
             state = json.loads(state_path.read_text()) if state_path.is_file() else {}
             sent = annotated = 0
             for split, path in photos:
@@ -617,7 +620,12 @@ class LabelerNode(Node):
                 response.raise_for_status()
                 with open(archive, "wb") as f:
                     for chunk in response.iter_content(1 << 20):
+                        if job.cancel.is_set():
+                            break
                         f.write(chunk)
+            if job.cancel.is_set():
+                shutil.rmtree(partial, ignore_errors=True)
+                return "Canceled"
             with zipfile.ZipFile(archive) as z:
                 z.extractall(partial)   # zipfile drops absolute paths and ".."
             archive.unlink()
@@ -629,6 +637,9 @@ class LabelerNode(Node):
                 # Uploaded and annotated images wait in Roboflow's Annotate queue until added to the dataset.
                 raise RuntimeError(f"Version {version} has no images: in Roboflow, Annotate → add the annotated "
                                    "images to the dataset, then make a new version")
+            if job.cancel.is_set():
+                shutil.rmtree(partial, ignore_errors=True)
+                return "Canceled"
             shutil.rmtree(target, ignore_errors=True)
             partial.rename(target)
             return f"Dataset v{version} ready ({images} images)"
@@ -677,13 +688,12 @@ class LabelerNode(Node):
         if not self._dataset.saved_photos(round_name):
             raise ValueError(f"{round_name} has no saved photos")
         out = self._root / "_labels" / round_name
-        state_path = self._root / "_roboflow" / f"{round_name}.json"
 
         def work(job):
             self._run_process(job, [sys.executable, TRAIN_SCRIPT, "label", "--model", weights,
                                     "--images", self._root / round_name, "--out", out], cwd=self._root / "_models")
             # New labels: offer them again; Roboflow keeps any image already annotated (see annotate).
-            if state_path.is_file():
+            for state_path in (self._root / "_roboflow").glob(f"*/{round_name}.json"):
                 state = json.loads(state_path.read_text())
                 for entry in state.values():
                     entry.pop("labeled", None)
