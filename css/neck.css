@@ -209,3 +209,30 @@
     display: inline-block;
     animation: neck-value-pulse 0.5s ease-out;
 }
+
+.perception-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap);
+}
+
+.perception-main .vision-grid { margin-bottom: 0; }
+
+@media (min-width: 1000px) {
+    .perception-layout {
+        grid-template-columns: minmax(0, 1fr) 280px;
+        align-items: start;
+    }
+
+    .perception-side {
+        position: sticky;
+        top: 72px;
+    }
+
+    .perception-side .neck-joystick-pad {
+        width: 200px;
+        height: 200px;
+    }
+}
+
+.perception-side .neck-section-title { margin-bottom: 26px; }

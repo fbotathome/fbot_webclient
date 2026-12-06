@@ -38,50 +38,37 @@
                 </div>
 
                 <div class="menu">
-                    <a href="#" class="active" data-page="dashboard">
-                        <img src="assets/sidebar/grid.svg" class="menu-icon" alt="" />
-                        <span>Dashboard</span>
+                    <a href="#" data-page="dashboard" class="active">
+                        <img src="assets/sidebar/overview.svg" class="menu-icon" alt="" />
+                        <span>Overview</span>
                     </a>
                     <a href="#" data-page="tasks">
-                        <img src="assets/sidebar/play-circle.svg" class="menu-icon" alt="" />
+                        <img src="assets/sidebar/tasks.svg" class="menu-icon" alt="" />
                         <span>Tasks</span>
                     </a>
                     <a href="#" data-page="navigation">
-                        <img src="assets/sidebar/move.svg" class="menu-icon" alt="" />
+                        <img src="assets/sidebar/navigation.svg" class="menu-icon" alt="" />
                         <span>Navigation</span>
                     </a>
                     <a href="#" data-page="vision">
-                        <img
-                            src="assets/sidebar/camera.svg"
-                            class="menu-icon" alt=""
-                        />
-                        <span>Vision</span>
-                    </a>
-                    <a href="#" data-page="speech">
-                        <img
-                            src="assets/sidebar/message-square.svg"
-                            class="menu-icon" alt=""
-                        />
-                        <span>Speech</span>
-                    </a>
-                    <a href="#" data-page="emotions">
-                        <img src="assets/sidebar/smile.svg" class="menu-icon" alt="" />
-                        <span>Emotions</span>
+                        <img src="assets/sidebar/perception.svg" class="menu-icon" alt="" />
+                        <span>Perception</span>
                     </a>
                     <a href="#" data-page="manipulator">
-                        <img
-                            src="assets/sidebar/activity.svg"
-                            class="menu-icon" alt=""
-                        />
-                        <span>Manipulator</span>
+                        <img src="assets/sidebar/arm.svg" class="menu-icon" alt="" />
+                        <span>Arm</span>
+                    </a>
+                    <a href="#" data-page="emotions">
+                        <img src="assets/sidebar/interaction.svg" class="menu-icon" alt="" />
+                        <span>Interaction</span>
                     </a>
                     <a href="#" data-page="rosbag">
-                        <img src="assets/sidebar/disc.svg" class="menu-icon" alt="" />
-                        <span>Rosbag</span>
+                        <img src="assets/sidebar/recording.svg" class="menu-icon" alt="" />
+                        <span>Recording</span>
                     </a>
                     <a href="#" data-page="labeler">
-                        <img src="assets/sidebar/tag.svg" class="menu-icon" alt="" />
-                        <span>Labeler</span>
+                        <img src="assets/sidebar/dataset.svg" class="menu-icon" alt="" />
+                        <span>Dataset</span>
                     </a>
                 </div>
             </aside>
@@ -450,86 +437,149 @@
                 </section>
 
                 <section id="page-vision" class="page">
-                    <div class="vision-toolbar">
-                        <label class="vision-camera-label"
-                            >Camera
-                            <select
-                                id="vision-camera-select"
-                                class="vision-camera-select"
-                            ></select>
-                        </label>
-                    </div>
-                    <section class="vision-grid">
-                        <div class="vision-card" id="card-rgb">
-                            <div class="vision-card-header">
-                                <img
-                                    src="assets/vision/camera.svg"
-                                    alt=""
-                                    class="card-icon"
-                                />
-                                <span>RGB Camera</span>
+                    <div class="perception-layout">
+                        <div class="perception-main">
+                            <div class="vision-toolbar">
+                                <label class="vision-camera-label"
+                                    >Camera
+                                    <select
+                                        id="vision-camera-select"
+                                        class="vision-camera-select"
+                                    ></select>
+                                </label>
                             </div>
-                            <div class="vision-feed" id="feed-rgb">
-                                <img
-                                    src="assets/vision/camera.svg"
-                                    alt=""
-                                    class="feed-placeholder-icon"
-                                />
-                                <span
-                                    class="feed-placeholder-label"
-                                    id="rgb-placeholder-label"
-                                    >Camera Feed</span
-                                >
-                                <img
-                                    id="img-rgb"
-                                    class="feed-img"
-                                    style="display: none"
-                                />
-                            </div>
-                            <div class="vision-card-footer">
-                                <span id="rgb-resolution">--</span>
-                                <span id="rgb-fps" class="vision-accent"
-                                    >-- FPS</span
-                                >
-                            </div>
-                        </div>
+                            <section class="vision-grid">
+                                <div class="vision-card" id="card-rgb">
+                                    <div class="vision-card-header">
+                                        <img
+                                            src="assets/vision/camera.svg"
+                                            alt=""
+                                            class="card-icon"
+                                        />
+                                        <span>RGB Camera</span>
+                                    </div>
+                                    <div class="vision-feed" id="feed-rgb">
+                                        <img
+                                            src="assets/vision/camera.svg"
+                                            alt=""
+                                            class="feed-placeholder-icon"
+                                        />
+                                        <span
+                                            class="feed-placeholder-label"
+                                            id="rgb-placeholder-label"
+                                            >Camera Feed</span
+                                        >
+                                        <img
+                                            id="img-rgb"
+                                            class="feed-img"
+                                            style="display: none"
+                                        />
+                                    </div>
+                                    <div class="vision-card-footer">
+                                        <span id="rgb-resolution">--</span>
+                                        <span id="rgb-fps" class="vision-accent"
+                                            >-- FPS</span
+                                        >
+                                    </div>
+                                </div>
 
-                        <div class="vision-card" id="card-detection">
-                            <div class="vision-card-header">
-                                <img
-                                    src="assets/vision/eye.svg"
-                                    alt=""
-                                    class="card-icon"
-                                />
-                                <span>Object Detection</span>
-                            </div>
-                            <div class="vision-feed" id="feed-detection">
-                                <img
-                                    src="assets/vision/eye.svg"
-                                    alt=""
-                                    class="feed-placeholder-icon"
-                                />
-                                <span
-                                    class="feed-placeholder-label"
-                                    id="detection-placeholder-label"
-                                    >Detection Feed</span
-                                >
-                                <img
-                                    id="img-detection"
-                                    class="feed-img"
-                                    style="display: none"
-                                />
-                            </div>
-                            <div class="vision-card-footer">
-                                <span id="detection-model">Detector: --</span>
-                                <span
-                                    id="detection-status"
-                                    class="vision-inactive"
-                                    >Inactive</span
-                                >
-                            </div>
+                                <div class="vision-card" id="card-detection">
+                                    <div class="vision-card-header">
+                                        <img
+                                            src="assets/vision/eye.svg"
+                                            alt=""
+                                            class="card-icon"
+                                        />
+                                        <span>Object Detection</span>
+                                    </div>
+                                    <div class="vision-feed" id="feed-detection">
+                                        <img
+                                            src="assets/vision/eye.svg"
+                                            alt=""
+                                            class="feed-placeholder-icon"
+                                        />
+                                        <span
+                                            class="feed-placeholder-label"
+                                            id="detection-placeholder-label"
+                                            >Detection Feed</span
+                                        >
+                                        <img
+                                            id="img-detection"
+                                            class="feed-img"
+                                            style="display: none"
+                                        />
+                                    </div>
+                                    <div class="vision-card-footer">
+                                        <span id="detection-model">Detector: --</span>
+                                        <span
+                                            id="detection-status"
+                                            class="vision-inactive"
+                                            >Inactive</span
+                                        >
+                                    </div>
+                                </div>
+                            </section>
                         </div>
-                    </section>
+                        <aside class="perception-side">
+                            <section class="neck-control-card">
+                                <h2 class="neck-section-title">Neck Control</h2>
+                                <div class="neck-joystick-wrap">
+                                    <div
+                                        class="neck-joystick-pad"
+                                        id="neck-joystick-pad"
+                                        tabindex="0"
+                                        role="slider"
+                                        aria-label="Neck pan and tilt joystick"
+                                    >
+                                        <div class="neck-joystick-crosshair-v"></div>
+                                        <div class="neck-joystick-crosshair-h"></div>
+                                        <div
+                                            class="neck-joystick-handle"
+                                            id="neck-joystick-handle"
+                                        ></div>
+                                    </div>
+                                    <div class="neck-joystick-labels">
+                                        <span class="neck-joystick-label-top">Up</span>
+                                        <span class="neck-joystick-label-bottom"
+                                            >Down</span
+                                        >
+                                        <span class="neck-joystick-label-left"
+                                            >Left</span
+                                        >
+                                        <span class="neck-joystick-label-right"
+                                            >Right</span
+                                        >
+                                    </div>
+                                </div>
+                                <div class="neck-readout">
+                                    <span
+                                        >Pan
+                                        <b
+                                            class="neck-readout-value"
+                                            id="neck-pan-value"
+                                            >180</b
+                                        ></span
+                                    >
+                                    <span
+                                        >Tilt
+                                        <b
+                                            class="neck-readout-value"
+                                            id="neck-tilt-value"
+                                            >180</b
+                                        ></span
+                                    >
+                                </div>
+                                <div class="neck-actions">
+                                    <button class="neck-reset-btn">
+                                        <span class="neck-btn-label">Center</span>
+                                    </button>
+                                </div>
+                                <p class="neck-status" id="neck-status" aria-live="polite">
+                                    No position sent yet
+                                </p>
+                            </section>
+                        </aside>
+                    </div>
                 </section>
 
                 <section id="page-emotions" class="page">
@@ -595,106 +645,48 @@
                         </p>
                     </section>
 
-                    <section class="neck-control-card">
-                        <h2 class="neck-section-title">Neck Control</h2>
-                        <div class="neck-joystick-wrap">
-                            <div
-                                class="neck-joystick-pad"
-                                id="neck-joystick-pad"
-                                tabindex="0"
-                                role="slider"
-                                aria-label="Neck pan and tilt joystick"
-                            >
-                                <div class="neck-joystick-crosshair-v"></div>
-                                <div class="neck-joystick-crosshair-h"></div>
-                                <div
-                                    class="neck-joystick-handle"
-                                    id="neck-joystick-handle"
-                                ></div>
+                    <div class="interaction-speech">
+                        <section class="power">
+                            <h2>Custom speech</h2>
+                            <form id="custom-speech-form" class="speech-form">
+                                <textarea
+                                    id="custom-speech-text"
+                                    class="speech-input"
+                                    rows="3"
+                                    placeholder="Type a phrase for Boris to say..."
+                                    required
+                                ></textarea>
+                                <div class="speech-form-row">
+                                    <label for="custom-speech-lang" class="speech-lang-label">
+                                        Language
+                                    </label>
+                                    <select id="custom-speech-lang" class="speech-lang-select">
+                                        <option value="en" selected>English</option>
+                                        <option value="pt">Português</option>
+                                    </select>
+                                    <button type="submit" class="speech-submit">Send</button>
+                                </div>
+                            </form>
+                            <p id="speech-status" class="speech-status" role="status"></p>
+                        </section>
+
+                        <section class="power">
+                            <h2>Quick lines</h2>
+                            <div class="power-grid">
+                                <button class="power-card" data-speech-key="intro">
+                                    Hello! I am Boris.
+                                </button>
+
+                                <button class="power-card" data-speech-key="fbot">
+                                    FBOT is an open-source robotics project developed to compete in robotics competitions around the world.
+                                </button>
+
+                                <button class="power-card" data-speech-key="furg">
+                                    FURG is a leader in technology and marine studies.
+                                </button>
                             </div>
-                            <div class="neck-joystick-labels">
-                                <span class="neck-joystick-label-top">Up</span>
-                                <span class="neck-joystick-label-bottom"
-                                    >Down</span
-                                >
-                                <span class="neck-joystick-label-left"
-                                    >Left</span
-                                >
-                                <span class="neck-joystick-label-right"
-                                    >Right</span
-                                >
-                            </div>
-                        </div>
-                        <div class="neck-readout">
-                            <span
-                                >Pan
-                                <b
-                                    class="neck-readout-value"
-                                    id="neck-pan-value"
-                                    >180</b
-                                ></span
-                            >
-                            <span
-                                >Tilt
-                                <b
-                                    class="neck-readout-value"
-                                    id="neck-tilt-value"
-                                    >180</b
-                                ></span
-                            >
-                        </div>
-                        <div class="neck-actions">
-                            <button class="neck-reset-btn">
-                                <span class="neck-btn-label">Center</span>
-                            </button>
-                        </div>
-                        <p class="neck-status" id="neck-status" aria-live="polite">
-                            No position sent yet
-                        </p>
-                    </section>
-                </section>
-
-                <section id="page-speech" class="page">
-                    <section class="power">
-                        <h2>Custom speech</h2>
-                        <form id="custom-speech-form" class="speech-form">
-                            <textarea
-                                id="custom-speech-text"
-                                class="speech-input"
-                                rows="3"
-                                placeholder="Type a phrase for Boris to say..."
-                                required
-                            ></textarea>
-                            <div class="speech-form-row">
-                                <label for="custom-speech-lang" class="speech-lang-label">
-                                    Language
-                                </label>
-                                <select id="custom-speech-lang" class="speech-lang-select">
-                                    <option value="en" selected>English</option>
-                                    <option value="pt">Português</option>
-                                </select>
-                                <button type="submit" class="speech-submit">Send</button>
-                            </div>
-                        </form>
-                        <p id="speech-status" class="speech-status" role="status"></p>
-                    </section>
-
-                    <section class="power">
-                        <h2>Quick lines</h2>
-                        <div class="power-grid">
-                            <button class="power-card" data-speech-key="intro">
-                                Hello! I am Boris.
-                            </button>
-
-                            <button class="power-card" data-speech-key="fbot">
-                                FBOT is an open-source robotics project developed to compete in robotics competitions around the world.
-                            </button>
-
-                            <button class="power-card" data-speech-key="furg">
-                                FURG is a leader in technology and marine studies.
-                            </button>
-                        </div>
-                    </section>
+                        </section>
+                    </div>
                 </section>
 
                 <section id="page-manipulator" class="page">
@@ -1367,13 +1359,13 @@
                         <!-- Camera feed -->
                         <div class="labeler-feed-card">
                             <div class="labeler-feed-header">
-                                <img src="assets/sidebar/tag.svg" alt="" class="card-icon" />
+                                <img src="assets/sidebar/dataset.svg" alt="" class="card-icon" />
                                 <span>Camera Feed</span>
                             </div>
 
                             <div class="labeler-feed-wrap" id="labeler-feed-wrap">
                                 <div class="labeler-feed-placeholder" id="labeler-feed-placeholder">
-                                    <img src="assets/sidebar/camera.svg" alt="" />
+                                    <img src="assets/vision/camera.svg" alt="" />
                                     <span>Waiting for feed&hellip;</span>
                                 </div>
                                 <!-- This device's camera (Steam Deck), or the robot's MJPEG stream when there is none -->

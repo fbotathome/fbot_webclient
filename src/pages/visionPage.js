@@ -1,4 +1,5 @@
 import * as VisionView from "../views/visionView.js";
+import { initNeck, destroyNeck } from "./neckPage.js";
 import { loadCameras, startCameraMonitor } from "../controllers/visionController.js";
 import { watchTopicNodes } from "../ros/connection.js";
 
@@ -51,6 +52,7 @@ function _selectCamera(cameraId) {
 
 export async function initVision() {
   const session = ++_session;
+  initNeck();
   _abortController = new AbortController();
   const cameras = await loadCameras();
   if (session !== _session) return; // the page was left while loading
@@ -65,6 +67,7 @@ export async function initVision() {
 
 export function destroyVision() {
   _session++;
+  destroyNeck();
   clearInterval(_renderTimer);
   _renderTimer = null;
   _stopMonitors.forEach((stop) => stop());

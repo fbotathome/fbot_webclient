@@ -152,8 +152,16 @@ button.power-card.speaking-mode {
   outline: 2px solid var(--danger);
 }
 
-#page-speech .power + .power {
-  margin-top: 20px;
+.interaction-speech {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+
+.interaction-speech .power-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
 
 .speech-form {
@@ -776,3 +784,5 @@ button.dash-sensor:hover { border-color: var(--line); }
     border-right: 0;
   }
 }
+
+.interaction-speech .power-card { padding: 12px 14px; }

@@ -39,7 +39,7 @@ function _updateUIState(speaking) {
 }
 
 export function initSpeech() {
-  _cards = document.querySelectorAll("#page-speech .power-card");
+  _cards = document.querySelectorAll("#page-emotions .power-card");
   _form = document.getElementById("custom-speech-form");
   _textInput = document.getElementById("custom-speech-text");
   _langSelect = document.getElementById("custom-speech-lang");

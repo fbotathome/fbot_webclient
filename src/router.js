@@ -5,7 +5,6 @@ import {
 } from "./pages/manipulatorPage.js";
 import { initVision, destroyVision } from "./pages/visionPage.js";
 import { initEmotions, destroyEmotions } from "./pages/emotionsPage.js";
-import { initSpeech, destroySpeech } from "./pages/speechPage.js";
 import {
   initNavigation,
   destroyNavigation,
@@ -20,11 +19,12 @@ const pageHandlers = {
   manipulator: { init: initManipulator, destroy: destroyManipulator },
   vision: { init: initVision, destroy: destroyVision },
   emotions: { init: initEmotions, destroy: destroyEmotions },
-  speech: { init: initSpeech, destroy: destroySpeech },
   rosbag: { init: initRosbag, destroy: destroyRosbag },
   tasks: { init: initTasks, destroy: destroyTasks },
   labeler: { init: initLabeler, destroy: destroyLabeler },
 };
+
+const PAGE_ALIASES = { speech: "emotions" };
 
 let currentPage = null;
 
@@ -49,8 +49,10 @@ function navigate(pageId) {
   });
 
   const title = document.getElementById("page-title");
-  if (title) {
-    title.textContent = pageId.charAt(0).toUpperCase() + pageId.slice(1);
+  const label = document.querySelector(`.menu a[data-page="${pageId}"] span`);
+  if (title && label) {
+    title.textContent = label.textContent;
+    document.title = `${label.textContent} · FBOT`;
   }
 
   if (pageHandlers[pageId]?.init) {
@@ -73,7 +75,7 @@ export function initRouter() {
   });
 
   const fromHash = () => {
-    const page = location.hash.slice(1);
+    const page = PAGE_ALIASES[location.hash.slice(1)] ?? location.hash.slice(1);
     return Object.hasOwn(pageHandlers, page) ? page : null;
   };
   window.addEventListener("hashchange", () => navigate(fromHash() || "dashboard"));

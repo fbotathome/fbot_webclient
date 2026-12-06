@@ -5,7 +5,7 @@ import {
   onEmotionChange,
   initEmotionSubscriber,
 } from "../controllers/emotionController.js";
-import { initNeck, destroyNeck } from "./neckPage.js";
+import { initSpeech, destroySpeech } from "./speechPage.js";
 import { watchEmotionListeners } from "../ros/connection.js";
 
 let _cards = null;
@@ -115,7 +115,7 @@ export function initEmotions() {
     _highlightSelected(emotion);
   });
 
-  initNeck();
+  initSpeech();
 
   console.log("[Emotions] Page initialized");
 }
@@ -139,7 +139,7 @@ export function destroyEmotions() {
   }
   _listenerStatus = null;
   _timers.flush();
-  destroyNeck();
+  destroySpeech();
   _cards = null;
   _applyBtn = null;
   _statusEl = null;
