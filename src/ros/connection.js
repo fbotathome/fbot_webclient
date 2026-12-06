@@ -76,7 +76,7 @@ ros.on("close", () => {
   setTimeout(() => ros.connect(CONFIG.rosbridgeUrl), CONFIG.reconnectTimeout);
 });
 
-export const TOPICS = Object.freeze({
+const TOPICS = Object.freeze({
   neckControl: {
     name: "/updateNeck",
     type: "std_msgs/Float64MultiArray",
@@ -90,7 +90,7 @@ export const TOPICS = Object.freeze({
     type: "std_msgs/String",
   },
   jointStates: {
-    name: "/joint_states",
+    name: "/xarm/joint_states",
     type: "sensor_msgs/JointState",
   },
   // Served by ros_nodes/pickObjectBridge.py
@@ -165,7 +165,7 @@ export const TOPICS = Object.freeze({
   },
 });
 
-export const SERVICES = Object.freeze({
+const SERVICES = Object.freeze({
   saySomething: {
     name: "/fbot_speech/ss/say_something",
     type: "fbot_speech_msgs/SynthesizeSpeech",
@@ -212,7 +212,7 @@ export const SERVICES = Object.freeze({
   },
 });
 
-export function createTopic(name, messageType, options = {}) {
+function createTopic(name, messageType, options = {}) {
   return new ROSLIB.Topic({ ros, name, messageType, ...options });
 }
 
@@ -232,7 +232,7 @@ function trackSubscription(topic, wrapper) {
   };
 }
 
-export function createService(name, serviceType) {
+function createService(name, serviceType) {
   return new ROSLIB.Service({ ros, name, serviceType });
 }
 
@@ -261,10 +261,10 @@ export function subscribeToFaceEmotion(callback) {
   return trackSubscription(_faceEmotionSub, wrapper);
 }
 
-const _jointStates = createTopic(
-  TOPICS.jointStates.name,
-  TOPICS.jointStates.type,
-);
+const _jointStates = createTopic(TOPICS.jointStates.name, TOPICS.jointStates.type, {
+  throttle_rate: 100,
+  queue_length: 1,
+});
 export function subscribeJointStates(callback) {
   return trackSubscription(_jointStates, callback);
 }
@@ -278,6 +278,12 @@ function _subscribeJson(topic, callback, label) {
     }
   };
   return trackSubscription(topic, wrapper);
+}
+
+function _callJsonTrigger(service) {
+  return new Promise((resolve, reject) => {
+    service.callService(new ROSLIB.ServiceRequest({}), (result) => resolve(result.message), reject);
+  }).then(JSON.parse);
 }
 
 const _pickDetections = createTopic(
@@ -327,15 +333,7 @@ const _robotStatus = createTopic(
   TOPICS.robotStatus.type,
 );
 export function subscribeRobotStatus(callback) {
-  const wrapper = (msg) => {
-    try {
-      callback(JSON.parse(msg.data));
-    } catch (e) {
-      console.error("[ROS] Failed to parse robot_status:", e);
-    }
-  };
-
-  return trackSubscription(_robotStatus, wrapper);
+  return _subscribeJson(_robotStatus, callback, "robot_status");
 }
 
 const _map = createTopic(TOPICS.map.name, TOPICS.map.type);
@@ -657,13 +655,7 @@ export function onConnectionChange(callback) {
 // Heartbeats and shutdown of each computer (ros_nodes/powerNode.py, one per machine).
 export function subscribePowerStatus(machineId, callback) {
   const topic = createTopic(`/fbot_webclient/power/${machineId}/status`, "std_msgs/String");
-  return trackSubscription(topic, (msg) => {
-    try {
-      callback(JSON.parse(msg.data));
-    } catch (e) {
-      console.error(`[ROS] Bad power status from ${machineId}:`, e);
-    }
-  });
+  return _subscribeJson(topic, callback, `power status from ${machineId}`);
 }
 
 export function callPowerShutdown(machineId) {
@@ -676,36 +668,18 @@ export function callPowerShutdown(machineId) {
 // System logs, collected by ros_nodes/logAggregator.py from /rosout.
 const _logs = createTopic("/fbot_webclient/logs", "std_msgs/String");
 export function subscribeLogs(callback) {
-  return trackSubscription(_logs, (msg) => {
-    try {
-      callback(JSON.parse(msg.data));
-    } catch (e) {
-      console.error("[ROS] Bad log batch:", e);
-    }
-  });
+  return _subscribeJson(_logs, callback, "log batch");
 }
 
 const _logHistory = createService("/fbot_webclient/logs/history", "std_srvs/Trigger");
 export function callLogHistory() {
-  return new Promise((resolve, reject) => {
-    _logHistory.callService(
-      new ROSLIB.ServiceRequest({}),
-      (result) => resolve(JSON.parse(result.message).entries),
-      reject,
-    );
-  });
+  return _callJsonTrigger(_logHistory).then((result) => result.entries);
 }
 
 // Rosbag recording (ros_nodes/bagRecorder.py).
 const _bagStatus = createTopic("/fbot_webclient/bag/status", "std_msgs/String");
 export function subscribeBagStatus(callback) {
-  return trackSubscription(_bagStatus, (msg) => {
-    try {
-      callback(JSON.parse(msg.data));
-    } catch (e) {
-      console.error("[ROS] Bad bag status:", e);
-    }
-  });
+  return _subscribeJson(_bagStatus, callback, "bag status");
 }
 
 const _bagCommand = createPublisher("/fbot_webclient/bag/command", "std_msgs/String");
@@ -731,24 +705,12 @@ export function publishTaskCommand(command) {
 
 const _taskHistory = createService("/fbot_webclient/tasks/history", "std_srvs/Trigger");
 export function callTaskHistory() {
-  return new Promise((resolve, reject) => {
-    _taskHistory.callService(
-      new ROSLIB.ServiceRequest({}),
-      (result) => resolve(JSON.parse(result.message).lines),
-      reject,
-    );
-  });
+  return _callJsonTrigger(_taskHistory).then((result) => result.lines);
 }
 
 const _taskLaunchFiles = createService("/fbot_webclient/tasks/launch_files", "std_srvs/Trigger");
 export function callTaskLaunchFiles() {
-  return new Promise((resolve, reject) => {
-    _taskLaunchFiles.callService(
-      new ROSLIB.ServiceRequest({}),
-      (result) => resolve(JSON.parse(result.message)),
-      reject,
-    );
-  });
+  return _callJsonTrigger(_taskLaunchFiles);
 }
 
 // Dataset labeler (ros_nodes/labelerNode.py).
@@ -767,12 +729,5 @@ const _labelerResponse = createTopic(
 );
 
 export function subscribeLabelerResponse(callback) {
-  const wrapper = (msg) => {
-    try {
-      callback(JSON.parse(msg.data));
-    } catch (e) {
-      console.error("[ROS] Failed to parse labeler response:", e);
-    }
-  };
-  return trackSubscription(_labelerResponse, wrapper);
+  return _subscribeJson(_labelerResponse, callback, "labeler response");
 }

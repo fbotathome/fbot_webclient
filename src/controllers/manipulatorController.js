@@ -11,8 +11,8 @@ import * as ManipulatorView from "../views/manipulatorView.js";
 let _unsubscribe = null;
 let _currentJointPositions = [0, 0, 0, 0, 0, 0];
 
-export const GRIPPER_MIN = 0.0;
-export const GRIPPER_MAX = 0.9;
+const GRIPPER_MIN = 0.0;
+const GRIPPER_MAX = 0.9;
 
 // MoveIt planning group (xarm_moveit_config SRDF) used for collision checks.
 const ARM_GROUP_NAME = "xarm6";
@@ -72,7 +72,7 @@ export function startManipulator() {
     });
     if (armJoints && _onJointPositions) _onJointPositions(getCurrentJointPositions());
   });
-  console.log("[manipulator] subscribed to /joint_states");
+  console.log("[manipulator] subscribed to /xarm/joint_states");
 }
 
 function _emitCollisionStatus(status) {
