@@ -31,10 +31,15 @@ import {
   displayLabel,
 } from "../controllers/pickController.js";
 import * as PickView from "../views/pickView.js";
+import { watchTopicNodes } from "../ros/connection.js";
 
 let _statusEl = null;
 let _abortController = null;
 const _timers = createTimers();
+let _stopDetectorWatch = null;
+let _detectorTopic = null;
+let _detectorOff = false;
+let _lastPickState = null;
 
 let _gripperSlider = null;
 let _gripperValueEl = null;
@@ -180,8 +185,9 @@ function _describeIdle({ selection, held, placeTarget }) {
       ? `Holding ${name} — click a spot on the image to place it, or press Put back`
       : `Holding ${name} — click a spot on the image to place it`;
   }
-  return selection
-    ? `Selected: ${displayLabel(selection.label)} — press Pick to grab it`
+  if (selection) return `Selected: ${displayLabel(selection.label)} — press Pick to grab it`;
+  return _detectorOff
+    ? `No detector publishing ${_detectorTopic} — start YOLO to pick objects`
     : "Click an object in the image to select it";
 }
 
@@ -208,7 +214,24 @@ function _describePick(state) {
   }
 }
 
+function _watchDetector(topic) {
+  if (topic === _detectorTopic) return;
+  if (_stopDetectorWatch) _stopDetectorWatch();
+  _detectorTopic = topic;
+  _detectorOff = false;
+  _stopDetectorWatch = topic
+    ? watchTopicNodes(topic, "publishers", ({ state }) => {
+        const off = state === "inactive";
+        if (off === _detectorOff) return;
+        _detectorOff = off;
+        if (_lastPickState) _renderPick(_lastPickState);
+      })
+    : null;
+}
+
 function _renderPick(state) {
+  _lastPickState = state;
+  _watchDetector(state.camera?.image_topic ?? null);
   PickView.render(state);
 
   const running = isPickRunning();
@@ -407,6 +430,11 @@ export function destroyManipulator() {
   stopManipulator();
   stopPick();
   PickView.destroyView();
+  if (_stopDetectorWatch) _stopDetectorWatch();
+  _stopDetectorWatch = null;
+  _detectorTopic = null;
+  _detectorOff = false;
+  _lastPickState = null;
 
   _statusEl = null;
   _gripperSlider = null;
