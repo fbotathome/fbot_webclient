@@ -159,6 +159,7 @@ class PickObjectBridge(Node):
         self._last_publish = {}  # camera id -> monotonic time
         self._goal_handle = None
         self._busy = False
+        self._cancel_requested = False
         # Held object after a successful pick: {object_id, label, pose, size} (target frame).
         self._held = None
         self._reach = 0.0  # horizontal distance of the running pick's object from the arm base
@@ -364,8 +365,11 @@ class PickObjectBridge(Node):
         self._sent_at = time.monotonic()
         self._send_id += 1
         send_id = self._send_id
+        self._cancel_requested = False
         self._publish_status("sending", message, object=label, progress=0.0)
-        future = self._action_client.send_goal_async(goal, feedback_callback=self._on_feedback)
+        future = self._action_client.send_goal_async(
+            goal, feedback_callback=lambda feedback, sid=send_id: self._on_feedback(feedback, sid)
+        )
         future.add_done_callback(lambda f: self._on_goal_response(f, label, send_id))
 
     # ---- place ----
@@ -464,10 +468,17 @@ class PickObjectBridge(Node):
             return
         if not goal_handle.accepted:
             self._busy = False
-            self._publish_status("failed", "Goal rejected (is another task executing?)", object=label)
+            if self._cancel_requested:
+                self._publish_status("canceled", "Canceled", object=label)
+            else:
+                self._publish_status("failed", "Goal rejected (is another task executing?)", object=label)
             return
         self._goal_handle = goal_handle
-        self._publish_status("running", "Goal accepted", object=label, progress=0.0)
+        if self._cancel_requested:
+            self._publish_status("canceling", "Cancel requested", object=label)
+            goal_handle.cancel_goal_async()
+        else:
+            self._publish_status("running", "Goal accepted", object=label, progress=0.0)
         goal_handle.get_result_async().add_done_callback(lambda f: self._on_result(f, label, goal_handle))
 
     def _check_goal(self):
@@ -496,7 +507,9 @@ class PickObjectBridge(Node):
         self._pending = None
         self._publish_status("failed", f"{message} — try again")
 
-    def _on_feedback(self, feedback_msg):
+    def _on_feedback(self, feedback_msg, send_id):
+        if send_id != self._send_id or not self._busy or self._cancel_requested:
+            return
         fb = feedback_msg.feedback
         self._publish_status("running", fb.current_stage, progress=fb.progress)
 
@@ -528,7 +541,11 @@ class PickObjectBridge(Node):
             self._publish_status("failed", message, object=label)
 
     def _on_cancel(self, _msg):
+        if not self._busy:
+            return
+        self._cancel_requested = True
         if self._goal_handle is None:
+            self._publish_status("canceling", "Cancel requested: canceling as soon as the server accepts the goal")
             return
         self._publish_status("canceling", "Cancel requested")
         self._goal_handle.cancel_goal_async()
