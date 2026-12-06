@@ -173,18 +173,6 @@
     transform: scale(0.97);
 }
 
-.neck-btn-success {
-    background: #16a34a !important;
-    color: #fff !important;
-    border-color: #16a34a !important;
-    pointer-events: none;
-}
-
-.neck-btn-success .neck-btn-label::before {
-    content: "✓ ";
-    font-weight: 700;
-}
-
 .neck-status {
     margin-top: 14px;
     text-align: center;

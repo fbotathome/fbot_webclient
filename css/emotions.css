@@ -15,28 +15,6 @@
     text-align: center;
 }
 
-.emotions-preview {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 16px;
-}
-
-.emotions-preview-img {
-    width: 220px;
-    height: 220px;
-    object-fit: cover;
-    border-radius: calc(var(--radius) - 2px);
-    border: 2px solid var(--border);
-    background: var(--card-secondary);
-}
-
-.emotions-current-label {
-    text-align: center;
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--primary);
-}
-
 .emotions-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);

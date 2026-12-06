@@ -20,16 +20,6 @@
   border-radius: 6px;
 }
 
-.logo-text{
-  display:flex;
-  flex-direction:column;
-}
-
-.logo-text span{
-  font-size:12px;
-  opacity:.7;
-}
-
 .menu{
   display:flex;
   flex-direction:column;
