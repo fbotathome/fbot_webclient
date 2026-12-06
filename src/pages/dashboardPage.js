@@ -123,8 +123,8 @@ function _renderHealth(health) {
   const base = health.base ?? {};
   const chips = [];
   if (base.emergency_button != null) {
-    chips.push(_chip(base.emergency_button ? "dash-chip--bad" : "dash-chip--ok", "E-stop",
-      base.emergency_button ? "PRESSED" : "Released"));
+    chips.push(_chip(base.emergency_button ? "dash-chip--ok" : "dash-chip--bad", "E-stop",
+      base.emergency_button ? "Released" : "PRESSED"));
   }
   if (base.connected != null) {
     chips.push(_chip(base.connected ? "dash-chip--ok" : "dash-chip--bad", "Base",
