@@ -30,21 +30,41 @@ ros.on("connection", () => {
   _hasConnectedOnce = true;
 });
 
+const OFFLINE_GRACE_MS = 5000;
 const _pendingCalls = new Set();
 const _send = ros.callOnConnection.bind(ros);
-ros.callOnConnection = (message) => {
-  if (!ros.isConnected && (message.op === "publish" || message.op === "call_service")) {
-    console.warn(`[ROS] Not connected, dropped ${message.op} on ${message.topic || message.service}`);
-    if (message.op === "call_service") {
-      queueMicrotask(() => ros.emit(message.id, { result: false, values: "Not connected to the robot" }));
-    }
-    return;
-  }
+
+function _sendNow(message) {
   if (message.op === "call_service") {
     _pendingCalls.add(message.id);
     ros.once(message.id, () => _pendingCalls.delete(message.id));
   }
   _send(message);
+}
+
+ros.callOnConnection = (message) => {
+  if (ros.isConnected || (message.op !== "publish" && message.op !== "call_service")) {
+    _sendNow(message);
+    return;
+  }
+  let done = false;
+  const deliver = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    ros.off("connection", deliver);
+    _sendNow(message);
+  };
+  const timer = setTimeout(() => {
+    if (done) return;
+    done = true;
+    ros.off("connection", deliver);
+    console.warn(`[ROS] Not connected, dropped ${message.op} on ${message.topic || message.service}`);
+    if (message.op === "call_service") {
+      ros.emit(message.id, { result: false, values: "Not connected to the robot" });
+    }
+  }, OFFLINE_GRACE_MS);
+  ros.on("connection", deliver);
 };
 
 ros.on("error", (e) => console.error("[ROS] Error:", e));
