@@ -99,6 +99,7 @@ class PowerNode(Node):
         self._timer.cancel()
         if self._dry_run:
             self.get_logger().warn("DRY RUN: would power off now")
+            self._shutting_down = False
             return
         result = subprocess.run(POWEROFF_CMD, capture_output=True, text=True)
         if result.returncode != 0:
