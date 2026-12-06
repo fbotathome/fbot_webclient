@@ -88,6 +88,7 @@ LAUNCH_SUFFIXES = (".launch.py", ".launch.xml", ".launch.yaml", "_launch.py", "_
 SYSTEM_PREFIX = "/opt/ros/"
 SHARE = re.compile(r"\{share:([A-Za-z0-9_]+)\}")
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+BUILD_ERROR = re.compile(r"ERROR:colcon|\bpackages? failed\b")
 ENV = {
     "PYTHONUNBUFFERED": "1",  # line by line, not in 4 KB blocks
     "RCUTILS_COLORIZED_OUTPUT": "0",
@@ -551,7 +552,10 @@ class TaskRunner(Node):
         def job():
             try:
                 work()
-            except (OSError, subprocess.TimeoutExpired) as e:
+            except subprocess.TimeoutExpired as e:
+                self._line("git", f"[git] {label}: no answer in {e.timeout:g} s, gave up")
+                self._say(f"{label}: no answer in {e.timeout:g} s, gave up", error=True)
+            except OSError as e:
                 self._line("git", f"[git] {label} failed: {e}")
                 self._say(f"{label} failed: {e}", error=True)
             finally:
@@ -606,7 +610,12 @@ class TaskRunner(Node):
         if self._git_busy:
             raise ValueError(f"{self._git_busy} is still running")
         self._spawn("build", "build", ["colcon", "build", "--symlink-install", "--base-paths", f"src/{name}"],
-                    label=f"Build {name}", cwd=str(self._workspace), repo=name)
+                    label=f"Build {name}", cwd=str(self._workspace), repo=name, since=time.time())
+
+    def _build_errors(self, proc):
+        with self._lock:
+            lines = [e["text"] for e in self._history.get("build", ()) if e["t"] >= proc["since"]]
+        return any(BUILD_ERROR.search(line) for line in lines)
 
     # Watching the processes
 
@@ -676,6 +685,8 @@ class TaskRunner(Node):
             outcome, error = f"failed to start ({_describe_exit(code)})", True
         else:
             outcome, error = _describe_exit(code), code != 0  # e.g. RViz closed by hand: finished
+        if proc["kind"] == "build" and not error and not proc["stop_requested"] and self._build_errors(proc):
+            outcome, error = "finished, but colcon reported errors (see the output)", True
         self._line(key, f"[task runner] {proc['label']} {outcome}")
         if proc["stdin"] is not None:
             os.close(proc["stdin"])

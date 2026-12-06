@@ -23,21 +23,23 @@ function _row(repo, busy, build, online) {
   const select = el("select", "task-input repo-select");
   select.dataset.repo = repo.name;
   select.setAttribute("aria-label", `Branch of ${repo.name}`);
-  if (!repo.branch) select.append(new Option(`detached at ${repo.commit ?? "?"}`, ""));
+  if (repo.error) select.append(new Option("unreadable", ""));
+  else if (!repo.branch) select.append(new Option(`detached at ${repo.commit ?? "?"}`, ""));
+  else if (!repo.branches.includes(repo.branch)) select.append(new Option(repo.branch, repo.branch));
   for (const name of repo.branches) select.append(new Option(name, name));
   for (const name of repo.remote_branches) select.append(new Option(`${name} (remote)`, name));
   select.value = chosen;
-  select.disabled = !online || !!busy;
+  select.disabled = !online || !!busy || !!repo.error;
 
   const changes = repo.changes ? `${repo.changes} modified` : repo.error ? "unreadable" : "";
   const building = build?.repo === repo.name;
   const actions = el("td", "repo-actions");
   actions.append(
     _button("Switch", "switch", repo.name, !online || !!busy || !!build || chosen === current || !chosen),
-    _button("Fetch", "fetch", repo.name, !online || !!busy),
+    _button("Fetch", "fetch", repo.name, !online || !!busy || !!repo.error),
     building
       ? _button("Stop build", "stop-build", repo.name, !online)
-      : _button("Build", "build", repo.name, !online || !!busy || !!build),
+      : _button("Build", "build", repo.name, !online || !!busy || !!build || !!repo.error),
   );
   const row = el("tr");
   const nameCell = el("td", "repo-name", repo.name);

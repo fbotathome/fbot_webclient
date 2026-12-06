@@ -35,6 +35,10 @@ def remote_only(local, remote_refs):
 
 def repo_info(repo):
     repo = Path(repo)
+    check = git(repo, "rev-parse", "--git-dir")
+    if check.returncode != 0:
+        return {"name": repo.name, "branch": None, "commit": None, "branches": [], "remote_branches": [],
+                "changes": None, "error": (check.stderr.strip().splitlines() or ["not a git repository"])[0]}
     branch = _lines(git(repo, "symbolic-ref", "--short", "-q", "HEAD"))
     local = _lines(git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads"))
     remotes = _lines(git(repo, "for-each-ref", "--format=%(refname:short)", "refs/remotes"))
