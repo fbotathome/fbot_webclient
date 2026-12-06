@@ -223,8 +223,9 @@ function _buildPower() {
   const allButton = all.querySelector(".dash-shutdown-btn");
   allButton.dataset.label = "Shutdown All";
   allButton.textContent = "Shutdown All";
-  const onlineIds = () => _machines.filter((m) => _powerStates[m.id]?.online).map((m) => m.id);
-  _confirmable(allButton, () => `Confirm: power off ${onlineIds().length} machine(s)`, async () => {
+  const online = () => _machines.filter((m) => _powerStates[m.id]?.online);
+  const onlineIds = () => online().map((m) => m.id);
+  _confirmable(allButton, () => `Confirm: power off ${online().map((m) => m.name).join(" + ")}`, async () => {
     _setMessage(all, "Shutting down…", null);
     const results = await shutdownAll(onlineIds());
     const failed = results.filter((r) => !r.success);
@@ -267,6 +268,11 @@ function _renderPower() {
       : !s?.can_shutdown
         ? `${m.name} has no permission to power off (add the sudoers rule, see powerNode.py)`
         : "";
+  }
+  const allDetail = grid.querySelector('[data-machine="all"] .dash-power-detail');
+  if (allDetail) {
+    const left = _machines.filter((m) => !_powerStates[m.id]?.online).map((m) => m.name);
+    allDetail.textContent = left.length ? `${left.join(", ")} not included: no power node seen` : "";
   }
   const allButton = grid.querySelector('[data-machine="all"] .dash-shutdown-btn');
   if (allButton && !_armed.has(allButton)) {
