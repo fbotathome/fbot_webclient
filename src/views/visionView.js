@@ -6,6 +6,7 @@ const STREAM_RETRY_MS = 5000;
 
 const _els = {
   cameraSelect: null,
+  detectionSelect: null,
   imgRgb: null,
   imgDetection: null,
   rgbFeed: null,
@@ -63,10 +64,18 @@ function _stopStream(which) {
   }
 }
 
-export function initView(cameras, currentId, onCameraChange, signal) {
+function _fillSelect(select, cameras, currentId, onChange, signal) {
+  if (!select) return;
+  select.replaceChildren(...cameras.map((c) => new Option(c.name, c.id)));
+  select.value = currentId;
+  select.addEventListener("change", (e) => onChange(e.target.value), { signal });
+}
+
+export function initView(cameras, currentIds, onChange, signal) {
   if (_isInitialized) return;
 
   _els.cameraSelect = document.getElementById("vision-camera-select");
+  _els.detectionSelect = document.getElementById("detection-camera-select");
   _els.imgRgb = document.getElementById("img-rgb");
   _els.imgDetection = document.getElementById("img-detection");
   _els.rgbFeed = document.getElementById("feed-rgb");
@@ -78,24 +87,17 @@ export function initView(cameras, currentId, onCameraChange, signal) {
   _els.detectionModel = document.getElementById("detection-model");
   _els.detectionStatus = document.getElementById("detection-status");
 
-  if (_els.cameraSelect) {
-    _els.cameraSelect.replaceChildren(
-      ...cameras.map((c) => {
-        const option = document.createElement("option");
-        option.value = c.id;
-        option.textContent = c.name;
-        return option;
-      }),
-    );
-    _els.cameraSelect.value = currentId;
-    _els.cameraSelect.addEventListener("change", (e) => onCameraChange(e.target.value), { signal });
-  }
+  _fillSelect(_els.cameraSelect, cameras, currentIds.rgb, onChange.rgb, signal);
+  _fillSelect(_els.detectionSelect, cameras, currentIds.detection, onChange.detection, signal);
 
   _isInitialized = true;
 }
 
 export function showCamera(camera) {
   _setStream("rgb", camera.imageTopic);
+}
+
+export function showDetection(camera) {
   _setStream("detection", camera.detectionTopic);
 }
 
@@ -117,8 +119,8 @@ function _setStatus(el, text, active) {
   el.classList.toggle("vision-inactive", !active);
 }
 
-/** stats and detection are null until their monitors first report. */
-export function render(camera, stats, detection) {
+/** stats, detectionStats and detection are null until their monitors first report. */
+export function render(camera, stats, detectionCamera, detectionStats, detection) {
   const serverDown = `Video server unreachable at ${CONFIG.videoServerUrl}`;
 
   // RGB card: camera_info says whether frames are still arriving.
@@ -143,13 +145,14 @@ export function render(camera, stats, detection) {
   if (_streams.detection.failed) {
     _setLabel(_els.detectionLabel, serverDown, true);
   } else if (detectorOff) {
-    _setLabel(_els.detectionLabel, `No detector publishing ${camera.detectionTopic}`, true);
-  } else if (stats && !stats.live) {
-    _setLabel(_els.detectionLabel, `No camera image to detect on (${camera.imageTopic})`, true);
+    _setLabel(_els.detectionLabel, `No detector publishing ${detectionCamera.detectionTopic}`, true);
+  } else if (detectionStats && !detectionStats.live) {
+    _setLabel(_els.detectionLabel, `No camera image to detect on (${detectionCamera.imageTopic})`, true);
   } else {
-    _setLabel(_els.detectionLabel, `Waiting for ${camera.detectionTopic}…`, false);
+    _setLabel(_els.detectionLabel, `Waiting for ${detectionCamera.detectionTopic}…`, false);
   }
-  _setStalled(_els.detectionFeed, _streams.detection.failed || detectorOff || (stats !== null && !stats.live));
+  _setStalled(_els.detectionFeed,
+    _streams.detection.failed || detectorOff || (detectionStats !== null && !detectionStats.live));
   if (_els.detectionModel) {
     _els.detectionModel.textContent = `Detector: ${detection?.nodes?.length ? detection.nodes.join(", ") : "--"}`;
   }

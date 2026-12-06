@@ -439,15 +439,6 @@
                 <section id="page-vision" class="page">
                     <div class="perception-layout">
                         <div class="perception-main">
-                            <div class="vision-toolbar">
-                                <label class="vision-camera-label"
-                                    >Camera
-                                    <select
-                                        id="vision-camera-select"
-                                        class="vision-camera-select"
-                                    ></select>
-                                </label>
-                            </div>
                             <section class="vision-grid">
                                 <div class="vision-card" id="card-rgb">
                                     <div class="vision-card-header">
@@ -457,6 +448,11 @@
                                             class="card-icon"
                                         />
                                         <span>RGB Camera</span>
+                                        <select
+                                            id="vision-camera-select"
+                                            class="vision-camera-select"
+                                            aria-label="RGB camera"
+                                        ></select>
                                     </div>
                                     <div class="vision-feed" id="feed-rgb">
                                         <img
@@ -491,6 +487,11 @@
                                             class="card-icon"
                                         />
                                         <span>Object Detection</span>
+                                        <select
+                                            id="detection-camera-select"
+                                            class="vision-camera-select"
+                                            aria-label="Detection camera"
+                                        ></select>
                                     </div>
                                     <div class="vision-feed" id="feed-detection">
                                         <img
