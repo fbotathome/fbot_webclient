@@ -1,3 +1,4 @@
+import { el } from "../util.js";
 // Tasks page DOM. State lives in tasksPage.js; this only draws it.
 
 // A first click arms Stop all; it must be confirmed within this time.
@@ -17,15 +18,9 @@ let _rowsKey = "";
 let _rows = new Map(); // component -> { li, els..., editorKey }
 let _extraKey = "";
 
-function _el(tag, className, text) {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text != null) el.textContent = text;
-  return el;
-}
 
 function _button(className, text, data = {}) {
-  const button = _el("button", className, text);
+  const button = el("button", className, text);
   button.type = "button";
   Object.assign(button.dataset, data);
   return button;
@@ -193,26 +188,26 @@ function _renderList(tasks, selectedId, filter, running) {
   _listKey = key;
 
   if (!visible.length) {
-    _els["task-list"].replaceChildren(_el("li", "task-list-empty", tasks.length ? "No task matches" : "No tasks"));
+    _els["task-list"].replaceChildren(el("li", "task-list-empty", tasks.length ? "No task matches" : "No tasks"));
     return;
   }
   _els["task-list"].replaceChildren(
     ...visible.map((task) => {
-      const li = _el("li");
+      const li = el("li");
       const button = _button("task-item", null, { task: task.id });
       button.classList.toggle("task-item--active", task.id === selectedId);
       button.setAttribute("aria-current", String(task.id === selectedId));
-      button.append(_el("span", "task-item-name", task.name));
+      button.append(el("span", "task-item-name", task.name));
 
-      const badges = _el("span", "task-item-badges");
+      const badges = el("span", "task-item-badges");
       const ids = task.components.map((c) => c.id);
       const up = ids.filter((id) => upIds.includes(id)).length;
       if (up) {
-        const badge = _el("span", "task-badge task-badge--stack", `${up}/${ids.length}`);
+        const badge = el("span", "task-badge task-badge--stack", `${up}/${ids.length}`);
         badge.title = `${up} of its ${ids.length} components running`;
         badges.append(badge);
       }
-      if (running.run?.task === task.id) badges.append(_el("span", "task-badge task-badge--run", "running"));
+      if (running.run?.task === task.id) badges.append(el("span", "task-badge task-badge--run", "running"));
       button.append(badges);
       li.append(button);
       return li;
@@ -233,22 +228,22 @@ function _sameArgs(a, b) {
 }
 
 function _buildRow(cid) {
-  const li = _el("li", "task-comp");
+  const li = el("li", "task-comp");
   li.dataset.comp = cid;
-  const main = _el("div", "task-comp-main");
-  const dot = _el("span", "task-comp-dot");
-  const info = _el("div", "task-comp-info");
-  const titleLine = _el("div", "task-comp-title");
-  const name = _el("span", "task-comp-name");
-  const pill = _el("span", "task-pill");
-  const uptime = _el("span", "task-uptime");
-  const note = _el("span", "task-last");
+  const main = el("div", "task-comp-main");
+  const dot = el("span", "task-comp-dot");
+  const info = el("div", "task-comp-info");
+  const titleLine = el("div", "task-comp-title");
+  const name = el("span", "task-comp-name");
+  const pill = el("span", "task-pill");
+  const uptime = el("span", "task-uptime");
+  const note = el("span", "task-last");
   titleLine.append(name, pill, uptime, note);
-  const file = _el("span", "task-mono task-comp-file");
-  const args = _el("div", "task-comp-args");
+  const file = el("span", "task-mono task-comp-file");
+  const args = el("div", "task-comp-args");
   info.append(titleLine, file, args);
 
-  const actions = _el("div", "task-comp-actions");
+  const actions = el("div", "task-comp-actions");
   const editor = _button("task-icon", "⚙", { act: "editor", comp: cid });
   editor.setAttribute("aria-label", "Launch arguments");
   const restart = _button("task-btn task-btn--sm", "Restart", { act: "restart", comp: cid });
@@ -259,7 +254,7 @@ function _buildRow(cid) {
   actions.append(editor, restart, toggle, forget);
   main.append(dot, info, actions);
 
-  const editorBox = _el("div", "task-args-editor");
+  const editorBox = el("div", "task-args-editor");
   editorBox.hidden = true;
   li.append(main, editorBox);
   return { li, dot, name, pill, uptime, note, file, args, editor, restart, toggle, forget, editorBox, editorKey: "" };
@@ -282,10 +277,10 @@ function _renderEditor(row, cid, meta, entry, open) {
     const declaredBy = new Map(declared.map((a) => [a.name, a]));
     const rows = names.map((argName) => {
       const d = declaredBy.get(argName);
-      const line = _el("div", "task-arg");
+      const line = el("div", "task-arg");
       line.dataset.arg = argName;
-      const label = _el("label", "task-arg-name", argName);
-      const input = _el("input", "task-input task-arg-input");
+      const label = el("label", "task-arg-name", argName);
+      const input = el("input", "task-input task-arg-input");
       input.dataset.comp = cid;
       input.dataset.arg = argName;
       input.spellcheck = false;
@@ -295,11 +290,11 @@ function _renderEditor(row, cid, meta, entry, open) {
       label.htmlFor = input.id;
       const reset = _button("task-icon task-arg-reset", "↺", { act: "reset-arg", comp: cid, arg: argName });
       reset.title = "Back to the task's value";
-      const desc = _el("span", "task-arg-desc", d?.description || (d ? "" : "not declared by the launch file"));
+      const desc = el("span", "task-arg-desc", d?.description || (d ? "" : "not declared by the launch file"));
       line.append(label, input, reset, desc);
       return line;
     });
-    const status = _el(
+    const status = el(
       "p",
       "task-arg-status",
       !info || info.state === "loading"
@@ -311,12 +306,12 @@ function _renderEditor(row, cid, meta, entry, open) {
             : "The launch file declares no arguments.",
     );
     status.classList.toggle("task-arg-status--error", info?.state === "error");
-    const add = _el("div", "task-arg-new");
-    const addInput = _el("input", "task-input");
+    const add = el("div", "task-arg-new");
+    const addInput = el("input", "task-input");
     addInput.placeholder = "other argument name";
     addInput.spellcheck = false;
     add.append(addInput, _button("dash-btn", "Add", { act: "add-arg", comp: cid }));
-    const footer = _el("div", "task-arg-footer");
+    const footer = el("div", "task-arg-footer");
     footer.append(add, _button("dash-btn", "Reset all", { act: "reset-args", comp: cid }));
     box.replaceChildren(status, ...rows, footer);
   }
@@ -396,7 +391,7 @@ function _renderComponents(task, entries, components, running, last, online, pen
     _els["task-comps"].replaceChildren(...[..._rows.values()].map((r) => r.li));
   }
   if (!entries.length) {
-    _els["task-comps"].replaceChildren(_el("li", "task-list-empty", task.id ? "This task has no components" : "No components"));
+    _els["task-comps"].replaceChildren(el("li", "task-list-empty", task.id ? "This task has no components" : "No components"));
     _rowsKey = "";
   }
   for (const entry of entries) {
@@ -419,18 +414,18 @@ function _renderExtra(task, components, running, online, pending) {
   _extraKey = key;
   _els["task-extra-list"].replaceChildren(
     ...others.map(({ cid, proc }) => {
-      const li = _el("li", "task-comp");
+      const li = el("li", "task-comp");
       li.dataset.state = proc.state;
-      const main = _el("div", "task-comp-main");
-      const info = _el("div", "task-comp-info");
-      const title = _el("div", "task-comp-title");
-      title.append(_el("span", "task-comp-name", components[cid]?.name || cid));
-      if (proc.state === "running") title.append(_el("span", "task-uptime", formatUptime(proc.uptime_s)));
-      info.append(title, _el("div", "task-comp-args", _argsText(proc.args)));
+      const main = el("div", "task-comp-main");
+      const info = el("div", "task-comp-info");
+      const title = el("div", "task-comp-title");
+      title.append(el("span", "task-comp-name", components[cid]?.name || cid));
+      if (proc.state === "running") title.append(el("span", "task-uptime", formatUptime(proc.uptime_s)));
+      info.append(title, el("div", "task-comp-args", _argsText(proc.args)));
       const stop = _button("task-btn task-btn--sm task-btn--danger", proc.state === "stopping" ? "Stopping…" : "Stop",
         { act: "stop", comp: cid });
       stop.disabled = !online || proc.state === "stopping" || pending.has(`c:${cid}`);
-      main.append(_el("span", "task-comp-dot"), info, stop);
+      main.append(el("span", "task-comp-dot"), info, stop);
       li.append(main);
       return li;
     }),
@@ -477,23 +472,23 @@ function _renderSteps(task, components, online, running, last, pending) {
 
   _els["task-steps"].replaceChildren(
     ...task.steps.map((step, i) => {
-      const li = _el("li", "task-step");
+      const li = el("li", "task-step");
       const isRunning = run && run.task === task.id && run.executable === step.executable;
       li.classList.toggle("task-step--running", !!isRunning);
 
-      const info = _el("div", "task-step-info");
-      const title = _el("span", "task-step-name", step.name);
-      if (task.steps.length > 1) title.prepend(_el("span", "task-step-index", String.fromCharCode(97 + i)));
-      info.append(title, _el("span", "task-mono", step.executable));
+      const info = el("div", "task-step-info");
+      const title = el("span", "task-step-name", step.name);
+      if (task.steps.length > 1) title.prepend(el("span", "task-step-index", String.fromCharCode(97 + i)));
+      info.append(title, el("span", "task-mono", step.executable));
       if (isRunning) {
-        const pill = _el("span", "task-pill", STATE_TEXT[run.state] || run.state);
+        const pill = el("span", "task-pill", STATE_TEXT[run.state] || run.state);
         pill.dataset.state = run.state;
         info.append(pill);
-        if (run.state === "running") info.append(_el("span", "task-uptime", formatUptime(run.uptime_s)));
+        if (run.state === "running") info.append(el("span", "task-uptime", formatUptime(run.uptime_s)));
       } else if (!step.ok) {
-        info.append(_el("span", "task-badge", "not built"));
+        info.append(el("span", "task-badge", "not built"));
       } else if (last && last.task === task.id && last.executable === step.executable) {
-        const lastEl = _el("span", "task-last", `Last: ${last.outcome} at ${_clock(last.ended_at)}`);
+        const lastEl = el("span", "task-last", `Last: ${last.outcome} at ${_clock(last.ended_at)}`);
         lastEl.classList.toggle("task-last--error", last.error);
         info.append(lastEl);
       }
@@ -646,13 +641,13 @@ function _scrollToBottom() {
 }
 
 function _lineEl(line, tag) {
-  const div = _el("div", "task-line");
+  const div = el("div", "task-line");
   const text = line.text;
   if (/\[(ERROR|FATAL)\]|Traceback|Error:/.test(text)) div.classList.add("task-line--error");
   else if (/\[WARN(ING)?\]/.test(text)) div.classList.add("task-line--warn");
   else if (text.startsWith("$ ") || text.startsWith("[task runner]")) div.classList.add("task-line--meta");
-  div.append(_el("span", "task-line-time", _clock(line.t)));
-  if (tag) div.append(_el("span", "task-line-tag", tag));
+  div.append(el("span", "task-line-time", _clock(line.t)));
+  if (tag) div.append(el("span", "task-line-tag", tag));
   div.append(document.createTextNode(text));
   return div;
 }
@@ -661,7 +656,7 @@ function _lineEl(line, tag) {
 export function showOutput(lines, emptyText, names) {
   const out = _els["task-output"];
   out.replaceChildren(
-    ...(lines.length ? lines.map((l) => _lineEl(l, names && names(l))) : [_el("div", "task-output-empty", emptyText)]),
+    ...(lines.length ? lines.map((l) => _lineEl(l, names && names(l))) : [el("div", "task-output-empty", emptyText)]),
   );
   _scrollToBottom();
 }

@@ -1,3 +1,4 @@
+import { createTimers } from "../util.js";
 import {
   setNeckPosition,
   resetNeck,
@@ -19,7 +20,7 @@ let _tiltValueEl = null;
 let _resetBtn = null;
 let _statusEl = null;
 let _abortController = null;
-let _activeTimers = new Map();
+const _timers = createTimers();
 
 let _isDragging = false;
 let _padRadius = 0;
@@ -27,14 +28,6 @@ let _lastPublishAt = 0;
 let _pendingPan = PAN_CENTER;
 let _pendingTilt = TILT_CENTER;
 
-function _scheduleTimer(fn, ms) {
-  const id = setTimeout(() => {
-    _activeTimers.delete(id);
-    fn();
-  }, ms);
-  _activeTimers.set(id, fn);
-  return id;
-}
 
 function _pulseValues() {
   [_panValueEl, _tiltValueEl].forEach((el) => {
@@ -50,7 +43,7 @@ function _setStatus(pan, tilt) {
   const time = new Date().toLocaleTimeString();
   _statusEl.textContent = `Last sent: pan=${Math.round(pan)}, tilt=${Math.round(tilt)} at ${time}`;
   _statusEl.classList.add("neck-status-flash");
-  _scheduleTimer(
+  _timers.schedule(
     () => _statusEl && _statusEl.classList.remove("neck-status-flash"),
     600,
   );
@@ -227,13 +220,7 @@ export function destroyNeck() {
     _abortController.abort();
     _abortController = null;
   }
-  _activeTimers.forEach((fn, id) => {
-    clearTimeout(id);
-    try {
-      fn();
-    } catch (_) {}
-  });
-  _activeTimers.clear();
+  _timers.flush();
   _isDragging = false;
   _pad = null;
   _handle = null;

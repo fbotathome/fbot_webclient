@@ -1,4 +1,4 @@
-import CONFIG from "../config.js";
+import { streamUrl } from "../util.js";
 import { displayLabel } from "../controllers/pickController.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -16,9 +16,6 @@ let _imageSize = null; // [width, height] of the overlay's viewBox
 let _cameraOptionsKey = null; // camera list currently rendered in the <select>
 let _imageTopic = null; // topic currently streamed into the <img>
 
-function _buildStreamUrl(topic) {
-  return `${CONFIG.videoServerUrl}/stream?topic=${topic}&type=mjpeg`;
-}
 
 // Overlay click -> pixel of the detection image, or null in the letterbox around it.
 function _imagePoint(event) {
@@ -75,7 +72,7 @@ function _renderCameras(cameras, camera) {
   const topic = camera ? camera.image_topic : null;
   if (_els.img && topic !== _imageTopic) {
     _imageTopic = topic;
-    if (topic) _els.img.src = _buildStreamUrl(topic);
+    if (topic) _els.img.src = streamUrl(topic);
     else _els.img.removeAttribute("src");
   }
 }

@@ -1,3 +1,4 @@
+import { streamUrl } from "../util.js";
 import CONFIG from "../config.js";
 
 // web_video_server down -> the <img> errors; retry so the feed comes back by itself.
@@ -24,9 +25,6 @@ const _streams = {
 
 let _isInitialized = false;
 
-function _buildStreamUrl(topic) {
-  return `${CONFIG.videoServerUrl}/stream?topic=${topic}&type=mjpeg`;
-}
 
 function _img(which) {
   return which === "rgb" ? _els.imgRgb : _els.imgDetection;
@@ -46,10 +44,10 @@ function _setStream(which, topic) {
     stream.retry = setTimeout(() => {
       if (stream.topic !== topic) return;
       stream.failed = false;
-      img.src = _buildStreamUrl(topic);
+      img.src = streamUrl(topic);
     }, STREAM_RETRY_MS);
   };
-  img.src = _buildStreamUrl(topic);
+  img.src = streamUrl(topic);
   img.style.display = "block";
 }
 

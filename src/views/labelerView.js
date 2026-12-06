@@ -1,4 +1,4 @@
-import CONFIG from "../config.js";
+import { streamUrl } from "../util.js";
 
 const _els = {
     feedVideo: null,
@@ -66,9 +66,6 @@ let _swallowNextClick = false;
 let _saveCallback = null;
 let _clearCallback = null;
 
-function _buildStreamUrl(topic) {
-    return `${CONFIG.videoServerUrl}/stream?topic=${topic}&type=mjpeg`;
-}
 
 export function initView() {
     if (_isInitialized) return;
@@ -298,10 +295,10 @@ export async function startFeed(topic) {
         _els.feedPlaceholder.style.display = "none";
         setStatus(true, "Live · robot camera");
     };
-    _els.feedImg.src = _buildStreamUrl(topic);
+    _els.feedImg.src = streamUrl(topic);
 }
 
-export function stopFeed() {
+function stopFeed() {
     if (!_els.feedImg) return;
     _stream?.getTracks().forEach((track) => track.stop());
     _stream = null;

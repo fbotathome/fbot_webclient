@@ -1,3 +1,4 @@
+import { el } from "../util.js";
 // Rosbag page DOM. State lives in rosbagPage.js; this only draws it.
 
 // Free space shown in red below this, or below twice the recorder's minimum.
@@ -41,12 +42,6 @@ function formatDuration(seconds) {
   return hh ? `${hh}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-function _el(tag, className, text) {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text != null) el.textContent = text;
-  return el;
-}
 
 function _armDelete(button, onConfirm) {
   if (button.dataset.armed) {
@@ -183,11 +178,11 @@ function _renderPresets(presets, published, activePreset, locked) {
       ...entries.map(([id, preset]) => {
         const topics = preset.topics || [];
         const live = topics.filter((t) => published.has(t)).length;
-        const button = _el("button", "bag-chip", preset.name || id);
+        const button = el("button", "bag-chip", preset.name || id);
         button.type = "button";
         button.dataset.preset = id;
         // How many of its topics are being published right now.
-        button.append(_el("span", "bag-chip-count", `${live}/${topics.length}`));
+        button.append(el("span", "bag-chip-count", `${live}/${topics.length}`));
         button.title = [`${live} of ${topics.length} topics published now`, ...topics].join("\n");
         return button;
       }),
@@ -210,24 +205,24 @@ function _renderTopics(names, published, selected, filter, locked) {
   _topicsKey = key;
 
   if (!visible.length) {
-    _els["bag-topics"].replaceChildren(_el("li", "bag-topics-empty", names.length ? "No topic matches the filter" : "No topics yet"));
+    _els["bag-topics"].replaceChildren(el("li", "bag-topics-empty", names.length ? "No topic matches the filter" : "No topics yet"));
     return;
   }
   _els["bag-topics"].replaceChildren(
     ...visible.map((name) => {
-      const li = _el("li", "bag-topic");
-      const label = _el("label");
-      const box = _el("input");
+      const li = el("li", "bag-topic");
+      const label = el("label");
+      const box = el("input");
       box.type = "checkbox";
       box.value = name;
       box.checked = selected.has(name);
       box.disabled = locked;
-      label.append(box, _el("span", "bag-topic-name", name));
+      label.append(box, el("span", "bag-topic-name", name));
       const type = published.get(name);
-      if (type == null) label.append(_el("span", "bag-tag bag-tag--muted", "not published"));
+      if (type == null) label.append(el("span", "bag-tag bag-tag--muted", "not published"));
       else {
-        if (LARGE_TYPE.test(type)) label.append(_el("span", "bag-tag bag-tag--warn", "large"));
-        label.append(_el("span", "bag-topic-type", type));
+        if (LARGE_TYPE.test(type)) label.append(el("span", "bag-tag bag-tag--warn", "large"));
+        label.append(el("span", "bag-topic-type", type));
       }
       li.append(label);
       return li;
@@ -238,9 +233,9 @@ function _renderTopics(names, published, selected, filter, locked) {
 // Recording time, plus the span between the first and last message when it is much shorter
 // (sparse topics like /rosout, or topics that weren't published).
 function _durationCell(bag) {
-  const td = _el("td", "bag-num", formatDuration(bag.recorded_s ?? bag.duration_s));
+  const td = el("td", "bag-num", formatDuration(bag.recorded_s ?? bag.duration_s));
   if (bag.recorded_s != null && bag.duration_s != null && bag.recorded_s - bag.duration_s > 2) {
-    td.append(_el("span", "bag-span", `msgs ${formatDuration(bag.duration_s)}`));
+    td.append(el("span", "bag-span", `msgs ${formatDuration(bag.duration_s)}`));
     td.title = `Recorded for ${formatDuration(bag.recorded_s)}, but its messages only span ` +
       `${formatDuration(bag.duration_s)}: the topics were sparse or not published`;
   }
@@ -256,29 +251,29 @@ function _renderBags(bags, canDownload, message, canPlay, playing) {
   _els["bag-list-empty"].hidden = bags.length > 0;
   _els["bag-list"].replaceChildren(
     ...bags.map((bag) => {
-      const tr = _el("tr");
+      const tr = el("tr");
       const isPlaying = bag.name === playing;
       tr.classList.toggle("bag-row--playing", isPlaying);
-      const name = _el("td", "bag-list-name", bag.name);
-      if (bag.message_count == null) name.append(_el("span", "bag-tag bag-tag--warn", "no metadata"));
-      if (isPlaying) name.append(_el("span", "bag-tag bag-tag--play", "playing"));
+      const name = el("td", "bag-list-name", bag.name);
+      if (bag.message_count == null) name.append(el("span", "bag-tag bag-tag--warn", "no metadata"));
+      if (isPlaying) name.append(el("span", "bag-tag bag-tag--play", "playing"));
       tr.append(
         name,
-        _el("td", null, new Date(bag.created * 1000).toLocaleString()),
+        el("td", null, new Date(bag.created * 1000).toLocaleString()),
         _durationCell(bag),
-        _el("td", "bag-num", formatBytes(bag.size_bytes)),
-        _el("td", "bag-num", bag.message_count == null ? "—" : bag.message_count.toLocaleString()),
+        el("td", "bag-num", formatBytes(bag.size_bytes)),
+        el("td", "bag-num", bag.message_count == null ? "—" : bag.message_count.toLocaleString()),
       );
-      const topics = _el("td", "bag-num", bag.topics ? String(bag.topics.length) : "—");
+      const topics = el("td", "bag-num", bag.topics ? String(bag.topics.length) : "—");
       if (bag.topics) topics.title = bag.topics.join("\n");
 
-      const actions = _el("td", "bag-actions-cell");
-      const play = _el("button", "dash-btn bag-play", "Play");
+      const actions = el("td", "bag-actions-cell");
+      const play = el("button", "dash-btn bag-play", "Play");
       play.type = "button";
       play.dataset.play = bag.name;
       play.disabled = !canPlay || bag.message_count == null;
       if (bag.message_count == null) play.title = "The recording was cut off, ros2 bag play can't open it";
-      const download = _el("a", "dash-btn bag-download", "Download");
+      const download = el("a", "dash-btn bag-download", "Download");
       if (canDownload) {
         download.href = _bagUrl(bag.name);
         download.download = `${bag.name}.tar`;
@@ -286,7 +281,7 @@ function _renderBags(bags, canDownload, message, canPlay, playing) {
         download.classList.add("bag-download--off");
         download.title = "bagRecorder.py couldn't open its download port";
       }
-      const remove = _el("button", "dash-btn bag-delete", "Delete");
+      const remove = el("button", "dash-btn bag-delete", "Delete");
       remove.type = "button";
       remove.dataset.bag = bag.name;
       remove.disabled = isPlaying;

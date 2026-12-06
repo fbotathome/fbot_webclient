@@ -1,3 +1,4 @@
+import { createTimers } from "../util.js";
 import {
   startManipulator,
   stopManipulator,
@@ -33,7 +34,7 @@ import * as PickView from "../views/pickView.js";
 
 let _statusEl = null;
 let _abortController = null;
-let _activeTimers = new Map();
+const _timers = createTimers();
 
 let _gripperSlider = null;
 let _gripperValueEl = null;
@@ -62,21 +63,13 @@ let _pickCancelBtn = null;
 let _pickPlaceBtn = null;
 let _pickPutBackBtn = null;
 
-function _scheduleTimer(fn, ms) {
-  const id = setTimeout(() => {
-    _activeTimers.delete(id);
-    fn();
-  }, ms);
-  _activeTimers.set(id, fn);
-  return id;
-}
 
 function _setStatus(text, kind) {
   if (!_statusEl) return;
   _statusEl.textContent = text;
   _statusEl.classList.remove("manip-status-success", "manip-status-error");
   if (kind) _statusEl.classList.add(`manip-status-${kind}`);
-  _scheduleTimer(() => {
+  _timers.schedule(() => {
     if (!_statusEl) return;
     _statusEl.textContent = "No command sent yet";
     _statusEl.classList.remove("manip-status-success", "manip-status-error");
@@ -89,7 +82,7 @@ function _flashButton(btn, kind, label) {
   btn.classList.remove("manip-btn-success", "manip-btn-error");
   btn.classList.add(`manip-btn-${kind}`);
   btn.textContent = label;
-  _scheduleTimer(() => {
+  _timers.schedule(() => {
     if (!btn) return;
     btn.classList.remove("manip-btn-success", "manip-btn-error");
     btn.textContent = original;
@@ -409,13 +402,7 @@ export function destroyManipulator() {
     _abortController.abort();
     _abortController = null;
   }
-  _activeTimers.forEach((fn, id) => {
-    clearTimeout(id);
-    try {
-      fn();
-    } catch (_) {}
-  });
-  _activeTimers.clear();
+  _timers.flush();
 
   stopManipulator();
   stopPick();

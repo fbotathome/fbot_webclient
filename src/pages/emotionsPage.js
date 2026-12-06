@@ -1,3 +1,4 @@
+import { createTimers } from "../util.js";
 import {
   setEmotion,
   getCurrentEmotion,
@@ -13,16 +14,8 @@ let _selectedEmotion = null;
 let _unsubscribe = null;
 let _unsubscribeRos = null;
 let _abortController = null;
-let _activeTimers = new Map();
+const _timers = createTimers();
 
-function _scheduleTimer(fn, ms) {
-  const id = setTimeout(() => {
-    _activeTimers.delete(id);
-    fn();
-  }, ms);
-  _activeTimers.set(id, fn);
-  return id;
-}
 
 function _highlightSelected(emotion) {
   _cards.forEach((card) => {
@@ -38,7 +31,7 @@ function _flashApplySuccess(emotion) {
   if (labelEl) {
     labelEl.textContent = `Applied ${emotion}`;
   }
-  _scheduleTimer(() => {
+  _timers.schedule(() => {
     _applyBtn && _applyBtn.classList.remove("emotions-btn-success");
     if (labelEl) labelEl.textContent = original;
   }, 1200);
@@ -59,7 +52,7 @@ function _setStatus(emotion) {
   const time = new Date().toLocaleTimeString();
   _statusEl.textContent = `Last applied: ${emotion} at ${time}`;
   _statusEl.classList.add("emotions-status-flash");
-  _scheduleTimer(
+  _timers.schedule(
     () => _statusEl && _statusEl.classList.remove("emotions-status-flash"),
     600,
   );
@@ -122,13 +115,7 @@ export function destroyEmotions() {
     _unsubscribe();
     _unsubscribe = null;
   }
-  _activeTimers.forEach((fn, id) => {
-    clearTimeout(id);
-    try {
-      fn();
-    } catch (_) {}
-  });
-  _activeTimers.clear();
+  _timers.flush();
   destroyNeck();
   _cards = null;
   _applyBtn = null;
