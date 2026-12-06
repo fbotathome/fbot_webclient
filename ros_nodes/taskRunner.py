@@ -54,6 +54,7 @@ import time
 from collections import deque
 from pathlib import Path
 
+import gitRepos
 import rclpy
 import yaml
 from ament_index_python.packages import (
@@ -72,7 +73,7 @@ TICK_S = 0.25
 STATUS_PERIOD_S = 1.0
 OUTPUT_PERIOD_S = 0.25
 START_CHECK_S = 2.0  # a process that dies this fast failed to start
-STOP_TIMEOUT_S = {"component": 20.0, "run": 10.0}  # then SIGKILL
+STOP_TIMEOUT_S = {"component": 20.0, "run": 10.0, "build": 20.0}  # then SIGKILL
 DESCRIBE_TIMEOUT_S = 30.0
 HISTORY_LINES = 600  # per source
 MAX_LINES_PER_BATCH = 400
@@ -177,6 +178,9 @@ class TaskRunner(Node):
         self._start_gap_s = float(config.get("start_gap_s", 2))
         self._components = config.get("components") or {}
         self._tasks = {tid: self._normalize_task(tid, t) for tid, t in (config.get("tasks") or {}).items()}
+        self._workspace = Path(config.get("workspace") or Path(__file__).resolve().parents[3]).expanduser()
+        self._repos = []
+        self._git_busy = None
 
         self._procs = {}  # "c:<component>" | "run" -> process record
         self._last = {}  # same keys -> how the last process ended
@@ -200,6 +204,7 @@ class TaskRunner(Node):
         self.create_timer(OUTPUT_PERIOD_S, self._publish_output)
 
         self._installed = self._check_install()
+        threading.Thread(target=self._refresh_repos, daemon=True).start()
         self.get_logger().info(f"Task runner ready: {len(self._tasks)} tasks, {len(self._components)} components")
 
     def _normalize_task(self, task_id, task):
@@ -281,8 +286,17 @@ class TaskRunner(Node):
                 self._start_custom(cmd.get("package"), cmd.get("launch"), cmd.get("args") or {})
             elif action == "forget":
                 self._forget(cmd.get("component"))
+            elif action == "git_switch":
+                self._git_switch(cmd.get("repo"), cmd.get("branch"))
+            elif action == "git_fetch":
+                self._git_fetch(cmd.get("repo"))
+            elif action == "build":
+                self._build(cmd.get("repo"))
+            elif action == "stop_build":
+                self._stop("build")
             elif action == "rescan":
                 self._installed = self._check_install()
+                threading.Thread(target=self._refresh_repos, daemon=True).start()
                 with self._lock:
                     self._arg_info.clear()
                 self._say("Checked again what is installed")
@@ -390,7 +404,7 @@ class TaskRunner(Node):
         self._line("run", f"[input] {text}" if text else "[input] (Enter)")
         self._say(f"Sent to {proc['label']}")
 
-    def _spawn(self, key, kind, cmd, label, **info):
+    def _spawn(self, key, kind, cmd, label, cwd=None, **info):
         self._line(key, f"$ {' '.join(cmd)}")
         stdin, child_stdin = None, subprocess.DEVNULL
         if kind == "run":
@@ -404,7 +418,7 @@ class TaskRunner(Node):
         try:
             process = subprocess.Popen(
                 cmd, stdin=child_stdin, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                env={**os.environ, **ENV}, start_new_session=True,
+                env={**os.environ, **ENV}, start_new_session=True, cwd=cwd,
                 # Started with & from start.sh, this node may have SIGINT ignored; the
                 # children must not inherit that, SIGINT is how they are stopped.
                 preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
@@ -511,6 +525,89 @@ class TaskRunner(Node):
         with self._lock:
             self._arg_info[cid] = info
 
+    # Repositories
+
+    def _refresh_repos(self):
+        repos = []
+        for path in gitRepos.find_repos(self._workspace / "src"):
+            try:
+                repos.append(gitRepos.repo_info(path))
+            except (OSError, subprocess.TimeoutExpired) as e:
+                repos.append({"name": path.name, "branch": None, "commit": None, "branches": [],
+                              "remote_branches": [], "changes": None, "error": str(e)})
+        self._repos = repos
+
+    def _repo(self, name):
+        info = next((r for r in self._repos if r["name"] == name), None)
+        if info is None:
+            raise ValueError(f"No repository '{name}' in {self._workspace / 'src'}")
+        return info
+
+    def _git_job(self, label, work):
+        if self._git_busy:
+            raise ValueError(f"{self._git_busy} is still running")
+        self._git_busy = label
+
+        def job():
+            try:
+                work()
+            except (OSError, subprocess.TimeoutExpired) as e:
+                self._line("git", f"[git] {label} failed: {e}")
+                self._say(f"{label} failed: {e}", error=True)
+            finally:
+                self._refresh_repos()
+                self._git_busy = None
+
+        threading.Thread(target=job, daemon=True).start()
+        self._say(label)
+
+    def _git_output(self, result):
+        for line in (result.stdout + result.stderr).splitlines():
+            if line.strip():
+                self._line("git", line.rstrip())
+
+    def _git_switch(self, name, branch):
+        info = self._repo(name)
+        if not gitRepos.can_switch(info, branch):
+            raise ValueError(f"{name} has no other branch '{branch}'")
+        running = [proc["label"] for proc in self._procs.values()]
+        if running:
+            raise ValueError(f"Stop {', '.join(running)} first: switching changes the code it runs")
+        path = self._workspace / "src" / name
+
+        def work():
+            self._line("git", f"$ git -C src/{name} switch {branch}")
+            result = gitRepos.git(path, "switch", branch)
+            self._git_output(result)
+            if result.returncode == 0:
+                self._say(f"{name} is on {branch}; build it if compiled code, entry points or new files changed")
+            else:
+                self._say(f"{name}: couldn't switch to {branch}, see the output", error=True)
+
+        self._git_job(f"Switching {name} to {branch}", work)
+
+    def _git_fetch(self, name):
+        self._repo(name)
+        path = self._workspace / "src" / name
+
+        def work():
+            self._line("git", f"$ git -C src/{name} fetch --all --prune")
+            result = gitRepos.git(path, "fetch", "--all", "--prune", timeout=gitRepos.FETCH_TIMEOUT_S)
+            self._git_output(result)
+            self._say(f"Fetched {name}" if result.returncode == 0 else f"{name}: fetch failed, see the output",
+                      error=result.returncode != 0)
+
+        self._git_job(f"Fetching {name}", work)
+
+    def _build(self, name):
+        self._repo(name)
+        if "build" in self._procs:
+            raise ValueError(f"{self._procs['build']['label']} is still running")
+        if self._git_busy:
+            raise ValueError(f"{self._git_busy} is still running")
+        self._spawn("build", "build", ["colcon", "build", "--symlink-install", "--base-paths", f"src/{name}"],
+                    label=f"Build {name}", cwd=str(self._workspace), repo=name)
+
     # Watching the processes
 
     def _tick(self):
@@ -585,6 +682,9 @@ class TaskRunner(Node):
         self._last[key] = {"task": proc.get("task"), "executable": proc.get("executable"), "outcome": outcome,
                            "error": error, "ended_at": time.time()}
         del self._procs[key]
+        if key == "build":
+            self._installed = self._check_install()
+            threading.Thread(target=self._refresh_repos, daemon=True).start()
         if proc["restart"]:
             try:
                 self._start_component(proc["component"], proc["restart"]["task"], proc["restart"]["args"])
@@ -684,7 +784,7 @@ class TaskRunner(Node):
             key: {"task": proc.get("task"), "state": proc["state"],
                   "uptime_s": now - proc["started_at"], "args": proc.get("args"),
                   "executable": proc.get("executable"), "restarting": bool(proc["restart"]),
-                  "asked": proc["asked"]}
+                  "asked": proc["asked"], "repo": proc.get("repo")}
             for key, proc in self._procs.items()
         }
         queue = self._queue and {"task": self._queue["task"], "pending": [c for c, _ in self._queue["items"]]}
@@ -696,6 +796,7 @@ class TaskRunner(Node):
             "last": self._last,
             "message": self._message,
             "message_error": self._message_error,
+            "repos": {"workspace": str(self._workspace), "list": self._repos, "busy": self._git_busy},
         })))
 
     def shutdown(self):

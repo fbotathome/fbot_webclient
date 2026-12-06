@@ -14,6 +14,11 @@ import {
   forgetComponent,
   fetchLaunchFiles,
   parseLaunchArgs,
+  switchBranch,
+  fetchRepo,
+  buildRepo,
+  stopBuild,
+  rescan,
   MAX_OUTPUT_LINES,
 } from "../controllers/tasksController.js";
 import {
@@ -25,6 +30,10 @@ import {
   renderLaunchFiles,
   setCustomHint,
 } from "../views/tasksView.js";
+import { initReposView, renderRepos, showRepoLines } from "../views/reposView.js";
+
+const REPO_SOURCES = new Set(["git", "build"]);
+let _stopRepos = null;
 
 // A command the runner never answered stops blocking its buttons after this.
 const PENDING_TIMEOUT_MS = 10000;
@@ -195,7 +204,9 @@ function _showTab() {
   _chrome();
 }
 
-function _onLines(added, { reset }) {
+function _onLines(all, { reset }) {
+  showRepoLines(all.filter((l) => REPO_SOURCES.has(l.source)), { reset });
+  const added = all.filter((l) => !REPO_SOURCES.has(l.source));
   if (reset) {
     _lines.components = [];
     _lines.run = [];
@@ -378,6 +389,7 @@ function _onStatus({ online, status }) {
   }
   _online = online;
   _status = status;
+  renderRepos(online, status);
   const ids = (status?.tasks || []).map((t) => t.id);
   if (ids.length && !ids.includes(_selectedId)) {
     // Nothing chosen yet (or it left the config): show what is running, else the first task.
@@ -389,6 +401,13 @@ function _onStatus({ online, status }) {
 
 export function initTasks() {
   _stopView = initTasksView(_handlers);
+  _stopRepos = initReposView({
+    onSwitch: switchBranch,
+    onFetch: fetchRepo,
+    onBuild: buildRepo,
+    onStopBuild: stopBuild,
+    onRefresh: rescan,
+  });
   if (_mode === "launches") _handlers.onNeedLaunchFiles();
   _showTab();
   _stopMonitor = startTaskMonitor(_onStatus);
@@ -399,6 +418,8 @@ export function destroyTasks() {
   _stopMonitor?.();
   _stopOutput?.();
   _stopView?.();
+  _stopRepos?.();
+  _stopRepos = null;
   clearTimeout(_pendingTimer);
   _stopMonitor = null;
   _stopOutput = null;

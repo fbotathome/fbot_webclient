@@ -128,6 +128,26 @@ export function forgetComponent(component) {
   publishTaskCommand({ action: "forget", component });
 }
 
+export function switchBranch(repo, branch) {
+  publishTaskCommand({ action: "git_switch", repo, branch });
+}
+
+export function fetchRepo(repo) {
+  publishTaskCommand({ action: "git_fetch", repo });
+}
+
+export function buildRepo(repo) {
+  publishTaskCommand({ action: "build", repo });
+}
+
+export function stopBuild() {
+  publishTaskCommand({ action: "stop_build" });
+}
+
+export function rescan() {
+  publishTaskCommand({ action: "rescan" });
+}
+
 /** { package: [launch files] } of the workspace's packages. */
 export function fetchLaunchFiles() {
   return callTaskLaunchFiles();

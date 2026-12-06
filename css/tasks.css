@@ -430,3 +430,12 @@
   .task-state[data-state="running"] .task-dot { animation: none; }
   .task-btn { transition: none; }
 }
+
+.repo-card .task-card-header { gap: 12px; }
+.repo-table { width: 100%; border-collapse: collapse; }
+.repo-table td { padding: 6px 8px; border-top: 1px solid var(--border); vertical-align: middle; }
+.repo-name { font-family: monospace; font-size: 13px; }
+.repo-select { width: 100%; min-width: 180px; }
+.repo-changes { color: #ffcc66; font-size: 12px; white-space: nowrap; }
+.repo-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.repo-log { height: 220px; margin-top: 12px; }

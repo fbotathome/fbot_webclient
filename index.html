@@ -1266,6 +1266,18 @@
                         </div>
                         <p class="task-output-note" id="task-output-note"></p>
                     </section>
+                    <section class="task-card repo-card" aria-labelledby="repo-title">
+                        <div class="task-card-header">
+                            <h2 id="repo-title">Branches</h2>
+                            <span class="task-mono" id="repo-workspace"></span>
+                            <span class="task-uptime" id="repo-busy" aria-live="polite"></span>
+                            <button id="repo-refresh" class="task-btn task-btn--sm" type="button">Refresh</button>
+                        </div>
+                        <table class="repo-table">
+                            <tbody id="repo-list"></tbody>
+                        </table>
+                        <div class="task-output repo-log" id="repo-log" hidden></div>
+                    </section>
                 </section>
 
                 <section id="page-labeler" class="page">
