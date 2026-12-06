@@ -17,11 +17,13 @@ def local_ip():
         ).stdout
     except (OSError, subprocess.SubprocessError):
         return None
+    found = []
     for line in out.splitlines():
         fields = line.split()
         if len(fields) > 3 and not fields[1].startswith(VIRTUAL_PREFIXES):
-            return fields[3].split("/")[0]
-    return None
+            found.append((fields[1], fields[3].split("/")[0]))
+    found.sort(key=lambda iface: not iface[0].startswith("wl"))
+    return found[0][1] if found else None
 
 
 if __name__ == "__main__":
