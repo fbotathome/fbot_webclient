@@ -6,6 +6,8 @@ import rclpy
 from rclpy.node import Node
 from std_msgs.msg import String
 
+from localIp import local_ip
+
 
 class RobotStatusPublisher(Node):
     def __init__(self):
@@ -37,16 +39,6 @@ class RobotStatusPublisher(Node):
 
     def _get_cpu(self):
         return psutil.cpu_percent(interval=None)
-
-    def _get_ip(self):
-        try:
-            return (
-                subprocess.check_output(["hostname", "-I"], timeout=2, text=True)
-                .strip()
-                .split()[0]
-            )
-        except Exception:
-            return None
 
     def _get_memory(self):
         mem = psutil.virtual_memory()
@@ -83,12 +75,12 @@ class RobotStatusPublisher(Node):
                 parts = line.split(":")
                 if len(parts) >= 3 and parts[0] == "yes":
                     name, conn_type = parts[1], parts[2]
-                    ip = self._get_ip()
+                    ip = local_ip()
                     return {"ssid": name, "signal": None, "ip": ip, "type": conn_type}
         except Exception:
             pass
 
-        ip = self._get_ip()
+        ip = local_ip()
         return {"ssid": None, "signal": None, "ip": ip, "type": "unknown"}
 
     def _get_nodes(self):

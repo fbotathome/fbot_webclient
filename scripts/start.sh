@@ -31,8 +31,7 @@ PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 # left alive they answer every request a second time.
 pkill -f "$PROJECT_DIR/ros_nodes/" 2>/dev/null || true
 
-# Distrobox shares the host network namespace — hostname -I is reliable
-LOCAL_IP=$(hostname -I | awk '{print $1}')
+LOCAL_IP=$(python3 "$PROJECT_DIR/ros_nodes/localIp.py")
 
 if [ -z "$LOCAL_IP" ]; then
   echo "WARNING: Could not detect IP. Falling back to localhost."

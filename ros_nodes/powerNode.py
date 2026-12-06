@@ -27,6 +27,8 @@ from rclpy.node import Node
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
+from localIp import local_ip
+
 POWEROFF_CMD = ["sudo", "-n", "/usr/bin/systemctl", "poweroff"]
 
 
@@ -37,12 +39,6 @@ def _can_shutdown():
     except Exception:
         return False
 
-
-def _ip():
-    try:
-        return subprocess.check_output(["hostname", "-I"], timeout=2, text=True).split()[0]
-    except Exception:
-        return None
 
 
 class PowerNode(Node):
@@ -70,7 +66,7 @@ class PowerNode(Node):
         self._status_pub.publish(String(data=json.dumps({
             "machine": self._machine,
             "hostname": socket.gethostname(),
-            "ip": _ip(),
+            "ip": local_ip(),
             "uptime_s": int(time.time() - psutil.boot_time()),
             "can_shutdown": self._can_shutdown,
             "dry_run": self._dry_run,
