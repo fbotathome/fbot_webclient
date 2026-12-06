@@ -176,10 +176,16 @@ function _renderTargetConfirm() {
 function _describeIdle({ selection, held, placeTarget }) {
   if (held) {
     const name = displayLabel(held.label);
-    if (!canPlaceHere()) return `Holding ${name} — press Put back (this camera has no depth to place elsewhere)`;
-    return placeTarget
-      ? `Holding ${name} — press Place here, or click another spot`
-      : `Holding ${name} — click a spot on the image to place it, or press Put back`;
+    const canPutBack = held.can_put_back !== false;
+    if (!canPlaceHere()) {
+      return canPutBack
+        ? `Holding ${name} — press Put back (this camera has no depth to place elsewhere)`
+        : `Holding ${name} — switch to a camera with depth to place it (picked elsewhere, so no Put back)`;
+    }
+    if (placeTarget) return `Holding ${name} — press Place here, or click another spot`;
+    return canPutBack
+      ? `Holding ${name} — click a spot on the image to place it, or press Put back`
+      : `Holding ${name} — click a spot on the image to place it`;
   }
   return selection
     ? `Selected: ${displayLabel(selection.label)} — press Pick to grab it`
@@ -189,7 +195,8 @@ function _describeIdle({ selection, held, placeTarget }) {
 function _describePick(state) {
   const { selection, status } = state;
   const placing = status.action === "place";
-  const object = displayLabel(status.object || selection?.label || "");
+  const label = status.object || (placing ? state.held?.label : selection?.label);
+  const object = label ? displayLabel(label) : "the object";
   switch (status.state) {
     case "sending":
     case "running":
@@ -200,7 +207,7 @@ function _describePick(state) {
       return placing ? `Placed ${object}.` : `Picked ${object}. ${_describeIdle(state)}`;
     case "failed":
     case "rejected":
-      return `${placing ? "Place" : "Pick"} failed: ${status.message}`;
+      return `${placing ? "Place" : "Pick"} failed: ${status.message || "the manipulation server gave no reason"}`;
     case "canceled":
       return placing ? "Place canceled." : "Pick canceled.";
     default:
