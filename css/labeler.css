@@ -11,9 +11,9 @@
 
 .labeler-feed-card {
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: var(--pad);
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -137,9 +137,9 @@
 
 .labeler-controls-card {
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: var(--pad);
     display: flex;
     flex-direction: column;
     gap: 22px;
@@ -237,9 +237,9 @@
 
 .labeler-gallery-card {
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: var(--pad);
 }
 
 .labeler-gallery-header {

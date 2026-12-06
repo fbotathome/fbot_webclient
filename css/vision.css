@@ -9,9 +9,9 @@
 
 .vision-card {
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: var(--pad);
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -38,6 +38,8 @@
     background: var(--card-secondary);
     border-radius: calc(var(--radius) - 2px);
     aspect-ratio: 16 / 9;
+    max-height: calc(100dvh - 230px);
+    min-height: 220px;
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -114,7 +116,7 @@
 .vision-camera-select {
     padding: 8px 12px;
     border-radius: calc(var(--radius) - 2px);
-    border: 1px solid var(--border);
+    border: 1px solid var(--line-soft);
     background: var(--card-secondary);
     color: var(--foreground);
     font-family: inherit;

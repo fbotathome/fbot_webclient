@@ -1,8 +1,8 @@
 .nav-map-card {
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: var(--pad);
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -21,6 +21,8 @@
     position: relative;
     width: 100%;
     aspect-ratio: 4 / 3;
+    max-height: calc(100dvh - 190px);
+    min-height: 280px;
     background: var(--card-secondary);
     border-radius: calc(var(--radius) - 2px);
     overflow: hidden;
@@ -56,7 +58,7 @@
     gap: 12px;
     padding: 12px 16px;
     border-radius: calc(var(--radius) - 2px);
-    border: 1px solid var(--border);
+    border: 1px solid var(--line-soft);
     background: var(--card-secondary);
     color: var(--foreground);
     font-size: 14px;
@@ -124,7 +126,7 @@
 
 .nav-small-btn {
     padding: 6px 14px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--line-soft);
     border-radius: var(--radius);
     background: var(--card);
     color: var(--foreground);
@@ -167,7 +169,7 @@
 .nav-group-select {
     padding: 5px 8px;
     border-radius: calc(var(--radius) - 2px);
-    border: 1px solid var(--border);
+    border: 1px solid var(--line-soft);
     background: var(--card-secondary);
     color: var(--foreground);
     font-family: inherit;

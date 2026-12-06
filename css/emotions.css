@@ -1,10 +1,10 @@
 .emotions-current-card,
 .emotions-select-card {
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 24px;
-    margin-bottom: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: var(--pad);
+    margin-bottom: var(--gap);
 }
 
 .emotions-section-title {

@@ -2,10 +2,10 @@
 
 .bag-card {
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 20px;
-  margin-bottom: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--pad);
+  margin-bottom: var(--gap);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -88,7 +88,7 @@
 .bag-input {
   padding: 8px 12px;
   border-radius: calc(var(--radius) - 2px);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-soft);
   background: var(--card-secondary);
   color: var(--foreground);
   font-family: inherit;
@@ -104,7 +104,7 @@
 .bag-chip {
   padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-soft);
   background: var(--card-secondary);
   color: var(--foreground);
   font-family: inherit;
@@ -139,13 +139,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: var(--tap);
   padding: 6px 12px;
   cursor: pointer;
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
 }
 
 .bag-topic label:hover { background: rgba(255, 255, 255, 0.03); }
-.bag-topic input { accent-color: var(--primary); width: 16px; height: 16px; flex-shrink: 0; }
+.bag-topic input { accent-color: var(--primary); width: 20px; height: 20px; flex-shrink: 0; }
 .bag-topic-name { font-family: monospace; font-size: 13px; word-break: break-all; }
 .bag-topic-type { margin-left: auto; color: var(--sidebar-muted); font-size: 12px; white-space: nowrap; }
 .bag-topics-empty { padding: 12px; color: var(--sidebar-muted); }
@@ -210,7 +211,7 @@
   padding: 8px 12px;
   color: var(--sidebar-muted);
   font-weight: 600;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line-soft);
 }
 
 .bag-table td {
@@ -227,7 +228,7 @@
 .bag-span { display: block; font-size: 11px; color: #ffb300; }
 
 .bag-actions-cell { text-align: right; }
-.bag-actions-cell .dash-btn { padding: 4px 12px; font-size: 12px; margin-left: 6px; display: inline-block; }
+.bag-actions-cell .dash-btn { padding: 4px 14px; font-size: 14px; margin-left: 6px; display: inline-block; }
 .bag-download--off { opacity: 0.4; cursor: not-allowed; }
 .bag-delete--armed { background: var(--danger); border-color: var(--danger); color: var(--danger-foreground); }
 
@@ -243,7 +244,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-soft);
   background: var(--card-secondary);
   color: var(--foreground);
   cursor: pointer;

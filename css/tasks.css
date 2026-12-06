@@ -4,10 +4,10 @@
 
 .task-card {
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 20px;
-  margin-bottom: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--pad);
+  margin-bottom: var(--gap);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -47,7 +47,7 @@
 .task-input {
   padding: 8px 12px;
   border-radius: calc(var(--radius) - 2px);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-soft);
   background: var(--card-secondary);
   color: var(--foreground);
   font-family: inherit;
@@ -433,7 +433,7 @@
 
 .repo-card .task-card-header { gap: 12px; }
 .repo-table { width: 100%; border-collapse: collapse; }
-.repo-table td { padding: 6px 8px; border-top: 1px solid var(--border); vertical-align: middle; }
+.repo-table td { padding: 6px 8px; border-top: 1px solid var(--line-soft); vertical-align: middle; }
 .repo-name { font-family: monospace; font-size: 13px; }
 .repo-select { width: 100%; min-width: 180px; }
 .repo-changes { color: #ffcc66; font-size: 12px; white-space: nowrap; }

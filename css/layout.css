@@ -1,48 +1,137 @@
-.layout{
-  display:grid;
-  grid-template-columns:250px 1fr;
-  height:100vh;
+.layout {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
 }
 
-.main{
-  padding:30px;
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.header{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  padding-bottom:20px;
-  margin-bottom:30px;
-  border-bottom:1px solid var(--border);
-}
-.ros-offline-banner{
-  margin:0 0 20px;
-  padding:10px 16px;
-  border:1px solid var(--danger);
-  border-radius:var(--radius);
-  color:var(--danger-foreground);
-  background:rgba(229,57,53,0.15);
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 24px;
+  background: color-mix(in srgb, var(--background) 92%, transparent);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line-soft);
 }
 
-body.ros-offline .page :is(button, input, select, textarea){
-  opacity:0.5;
+.header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--primary);
+  transition: background-color 0.3s;
 }
 
-@media (max-width: 800px){
-  .layout{
-    grid-template-columns:minmax(0,1fr);
-    height:auto;
-    min-height:100vh;
+body.ros-offline .header::before {
+  background: var(--danger);
+}
+
+.header h1 {
+  flex: 1;
+  min-width: 0;
+  font-size: 24px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--card);
+  border: 1px solid var(--line-soft);
+  white-space: nowrap;
+}
+
+.conn-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #4caf50;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #4caf50 25%, transparent);
+}
+
+.conn-off { display: none; }
+body.ros-offline .conn-on { display: none; }
+body.ros-offline .conn-off { display: inline; }
+body.ros-offline .conn-dot {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-soft);
+}
+
+.ros-offline-banner {
+  margin: 16px 24px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  color: var(--danger-foreground);
+  background: var(--danger-soft);
+}
+
+body.ros-offline .page :is(button, input, select, textarea) {
+  opacity: 0.5;
+}
+
+.page {
+  display: none;
+  padding: 20px 24px 28px;
+}
+
+.page.active {
+  display: block;
+}
+
+.page--stage.active {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+@media (max-width: 1100px) {
+  .header { padding: 0 16px; }
+  .page { padding: 16px 16px 24px; }
+  .ros-offline-banner { margin: 12px 16px 0; }
+}
+
+@media (min-width: 1500px) {
+  .layout { grid-template-columns: 224px minmax(0, 1fr); }
+  .page { padding: 24px 32px 32px; }
+  .header { padding: 0 32px; }
+}
+
+@media (max-width: 700px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
   }
 
-  .main{
-    padding:16px;
-    min-width:0;
-  }
+  .main { grid-row: 1; }
 
-  .header{
-    padding-bottom:12px;
-    margin-bottom:16px;
-  }
+  .header { min-height: 52px; }
+  .header h1 { font-size: 21px; }
+
+  .page { padding: 14px 12px 20px; }
 }

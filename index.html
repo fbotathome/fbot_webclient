@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,48 +39,48 @@
 
                 <div class="menu">
                     <a href="#" class="active" data-page="dashboard">
-                        <img src="assets/sidebar/grid.svg" class="menu-icon" />
+                        <img src="assets/sidebar/grid.svg" class="menu-icon" alt="" />
                         <span>Dashboard</span>
                     </a>
                     <a href="#" data-page="tasks">
-                        <img src="assets/sidebar/play-circle.svg" class="menu-icon" />
+                        <img src="assets/sidebar/play-circle.svg" class="menu-icon" alt="" />
                         <span>Tasks</span>
                     </a>
                     <a href="#" data-page="navigation">
-                        <img src="assets/sidebar/move.svg" class="menu-icon" />
+                        <img src="assets/sidebar/move.svg" class="menu-icon" alt="" />
                         <span>Navigation</span>
                     </a>
                     <a href="#" data-page="vision">
                         <img
                             src="assets/sidebar/camera.svg"
-                            class="menu-icon"
+                            class="menu-icon" alt=""
                         />
                         <span>Vision</span>
                     </a>
                     <a href="#" data-page="speech">
                         <img
                             src="assets/sidebar/message-square.svg"
-                            class="menu-icon"
+                            class="menu-icon" alt=""
                         />
-                        <span>Speech / TTS</span>
+                        <span>Speech</span>
                     </a>
                     <a href="#" data-page="emotions">
-                        <img src="assets/sidebar/smile.svg" class="menu-icon" />
+                        <img src="assets/sidebar/smile.svg" class="menu-icon" alt="" />
                         <span>Emotions</span>
                     </a>
                     <a href="#" data-page="manipulator">
                         <img
                             src="assets/sidebar/activity.svg"
-                            class="menu-icon"
+                            class="menu-icon" alt=""
                         />
                         <span>Manipulator</span>
                     </a>
                     <a href="#" data-page="rosbag">
-                        <img src="assets/sidebar/disc.svg" class="menu-icon" />
+                        <img src="assets/sidebar/disc.svg" class="menu-icon" alt="" />
                         <span>Rosbag</span>
                     </a>
                     <a href="#" data-page="labeler">
-                        <img src="assets/sidebar/tag.svg" class="menu-icon" />
+                        <img src="assets/sidebar/tag.svg" class="menu-icon" alt="" />
                         <span>Labeler</span>
                     </a>
                 </div>
@@ -89,6 +89,11 @@
             <main class="main">
                 <header class="header">
                     <h1 id="page-title">Dashboard</h1>
+                    <span class="conn-pill" role="status">
+                        <span class="conn-dot"></span>
+                        <span class="conn-on">Connected</span>
+                        <span class="conn-off">Reconnecting…</span>
+                    </span>
                 </header>
                 <p id="ros-offline-banner" class="ros-offline-banner" role="alert" hidden>
                     Not connected to the robot — reconnecting… Commands are disabled until then.
@@ -1469,21 +1474,6 @@
                 </section>
             </main>
         </div>
-
-        <style>
-            .page {
-                display: none;
-            }
-            .page.active {
-                display: block;
-            }
-            #page-dashboard.active {
-                display: contents;
-            }
-            .menu a {
-                cursor: pointer;
-            }
-        </style>
 
         <script src="lib/roslib.min.js"></script>
         <script type="module" src="src/main.js"></script>
