@@ -192,6 +192,7 @@ class TaskRunner(Node):
         self._last_status = 0.0
 
         self._ids = itertools.count(1)
+        self._instance = f"{os.getpid()}-{time.time():.6f}"
         self._lock = threading.Lock()  # output and arg info, shared with threads
         self._history = {}
         self._outbox = []
@@ -769,13 +770,14 @@ class TaskRunner(Node):
             self._outbox = []
         # A flood keeps the newest lines; the page can tell some were skipped.
         skipped = max(0, len(batch) - MAX_LINES_PER_BATCH)
-        self._output_pub.publish(String(data=json.dumps({"lines": batch[skipped:], "skipped": skipped})))
+        self._output_pub.publish(String(data=json.dumps({"lines": batch[skipped:], "skipped": skipped,
+                                                            "instance": self._instance})))
 
     def _on_history(self, request, response):
         with self._lock:
             lines = sorted((e for h in self._history.values() for e in h), key=lambda e: e["id"])
         response.success = True
-        response.message = json.dumps({"lines": lines})
+        response.message = json.dumps({"lines": lines, "instance": self._instance})
         return response
 
     # Status

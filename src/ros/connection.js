@@ -721,7 +721,7 @@ export function publishTaskCommand(command) {
 
 const _taskHistory = createService("/fbot_webclient/tasks/history", "std_srvs/Trigger");
 export function callTaskHistory() {
-  return _callJsonTrigger(_taskHistory).then((result) => result.lines);
+  return _callJsonTrigger(_taskHistory);
 }
 
 const _taskLaunchFiles = createService("/fbot_webclient/tasks/launch_files", "std_srvs/Trigger");

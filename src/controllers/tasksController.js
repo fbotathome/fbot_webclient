@@ -47,12 +47,15 @@ export function startTaskMonitor(onChange) {
  * replaces everything shown. onSkipped(n) when the runner dropped lines of a flood.
  */
 export function startTaskOutput(onLines, onSkipped) {
-  let historyEnd = 0; // ids only grow: live lines up to here came with the history
+  let historyEnd = 0; // ids only grow within one runner: its live lines up to here came with the history
+  let instance = null;
   let early = []; // live lines from before the history arrived (null once it did)
   let stopped = false;
 
   const unsubscribe = subscribeTaskOutput((batch) => {
     if (stopped) return;
+    if (instance && batch.instance !== instance) historyEnd = 0;
+    instance = batch.instance;
     const added = (batch.lines || []).filter((l) => l.id > historyEnd);
     early?.push(...added);
     if (added.length) onLines(added, { reset: false });
@@ -60,8 +63,13 @@ export function startTaskOutput(onLines, onSkipped) {
   });
 
   callTaskHistory()
-    .then((lines) => {
+    .then(({ lines, instance: historyInstance }) => {
       if (stopped) return;
+      if (instance && historyInstance !== instance) {
+        early = null;
+        return;
+      }
+      instance = historyInstance;
       historyEnd = lines.length ? lines[lines.length - 1].id : 0;
       // Lines printed after the history was taken may already have arrived live.
       onLines([...lines, ...early.filter((l) => l.id > historyEnd)], { reset: true });
