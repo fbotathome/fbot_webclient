@@ -196,6 +196,7 @@ export function initNeck() {
   if (_statusEl && !_lastSent) _lastSent = _statusEl.textContent.trim();
   _abortController = new AbortController();
   _stopListenerWatch = watchNeckListeners((status) => {
+    if (status.state === _listenerStatus?.state) return;
     _listenerStatus = status;
     _renderStatus();
   });

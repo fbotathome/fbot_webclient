@@ -105,6 +105,7 @@ export function initEmotions() {
 
   _unsubscribeRos = initEmotionSubscriber();
   _stopListenerWatch = watchEmotionListeners((status) => {
+    if (status.state === _listenerStatus?.state) return;
     _listenerStatus = status;
     _renderStatus();
   });
