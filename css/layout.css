@@ -16,3 +16,19 @@
   margin-bottom:30px;
   border-bottom:1px solid var(--border);
 }
+.ros-offline-banner{
+  margin:0 0 20px;
+  padding:10px 16px;
+  border:1px solid var(--danger);
+  border-radius:var(--radius);
+  color:var(--danger-foreground);
+  background:rgba(229,57,53,0.15);
+}
+
+body.ros-offline .page :is(button, input, select, textarea, canvas, svg, .emotion-card, [role="button"]){
+  pointer-events:none;
+}
+
+body.ros-offline .page :is(button, input, select, textarea){
+  opacity:0.5;
+}

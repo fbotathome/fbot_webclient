@@ -30,8 +30,28 @@ ros.on("connection", () => {
   _hasConnectedOnce = true;
 });
 
+const _pendingCalls = new Set();
+const _send = ros.callOnConnection.bind(ros);
+ros.callOnConnection = (message) => {
+  if (!ros.isConnected && (message.op === "publish" || message.op === "call_service")) {
+    console.warn(`[ROS] Not connected, dropped ${message.op} on ${message.topic || message.service}`);
+    if (message.op === "call_service") {
+      queueMicrotask(() => ros.emit(message.id, { result: false, values: "Not connected to the robot" }));
+    }
+    return;
+  }
+  if (message.op === "call_service") {
+    _pendingCalls.add(message.id);
+    ros.once(message.id, () => _pendingCalls.delete(message.id));
+  }
+  _send(message);
+};
+
 ros.on("error", (e) => console.error("[ROS] Error:", e));
 ros.on("close", () => {
+  for (const id of [..._pendingCalls]) {
+    ros.emit(id, { result: false, values: "Connection to the robot lost" });
+  }
   console.warn("[ROS] Disconnected, reconnecting...");
   setTimeout(() => ros.connect(CONFIG.rosbridgeUrl), CONFIG.reconnectTimeout);
 });
