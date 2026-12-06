@@ -32,3 +32,21 @@ body.ros-offline .page :is(button, input, select, textarea, canvas, svg, .emotio
 body.ros-offline .page :is(button, input, select, textarea){
   opacity:0.5;
 }
+
+@media (max-width: 800px){
+  .layout{
+    grid-template-columns:minmax(0,1fr);
+    height:auto;
+    min-height:100vh;
+  }
+
+  .main{
+    padding:16px;
+    min-width:0;
+  }
+
+  .header{
+    padding-bottom:12px;
+    margin-bottom:16px;
+  }
+}

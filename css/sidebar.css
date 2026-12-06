@@ -68,3 +68,28 @@
 .menu a.active .menu-icon {
     filter: brightness(0) saturate(0%) invert(16%);
 }
+@media (max-width: 800px){
+  .sidebar{
+    position:sticky;
+    top:0;
+    z-index:20;
+    padding:8px 12px;
+    gap:6px;
+    border-right:0;
+    border-bottom:1px solid var(--sidebar-border);
+  }
+
+  .logo{
+    margin-bottom:0;
+  }
+
+  .menu{
+    flex-direction:row;
+    overflow-x:auto;
+  }
+
+  .menu a{
+    flex:0 0 auto;
+    padding:8px 12px;
+  }
+}

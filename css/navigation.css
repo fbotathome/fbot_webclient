@@ -180,3 +180,8 @@
     color: #25282a;
 }
 
+
+@media (max-width: 800px) {
+    .nav-map-header { flex-wrap: wrap; gap: 8px; }
+    .nav-map-header-right { flex-wrap: wrap; }
+}

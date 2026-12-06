@@ -160,3 +160,7 @@
         transform: scale(1);
     }
 }
+
+@media (max-width: 800px) {
+    .emotions-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
