@@ -235,9 +235,9 @@ async function _loadGroups() {
     console.warn("[Navigation] get_groups_names unavailable, using the default group:", err);
   }
   const group = groups.includes(DEFAULT_GROUP) || !groups.length ? DEFAULT_GROUP : groups[0];
-  if (_groupSelect && groups.length) {
+  if (_groupSelect) {
     _groupSelect.replaceChildren(
-      ...groups.map((name) => {
+      ...(groups.length ? groups : [DEFAULT_GROUP]).map((name) => {
         const option = document.createElement("option");
         option.value = name;
         option.textContent = name;
