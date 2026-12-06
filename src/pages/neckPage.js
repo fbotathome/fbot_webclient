@@ -193,6 +193,7 @@ export function initNeck() {
   _tiltValueEl = document.getElementById("neck-tilt-value");
   _resetBtn = document.querySelector(".neck-reset-btn");
   _statusEl = document.getElementById("neck-status");
+  if (_statusEl && !_lastSent) _lastSent = _statusEl.textContent.trim();
   _abortController = new AbortController();
   _stopListenerWatch = watchNeckListeners((status) => {
     _listenerStatus = status;
@@ -242,7 +243,6 @@ export function destroyNeck() {
     _stopListenerWatch = null;
   }
   _listenerStatus = null;
-  _lastSent = "";
   _timers.flush();
   _isDragging = false;
   _pad = null;

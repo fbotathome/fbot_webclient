@@ -74,6 +74,7 @@ export function initEmotions() {
   _cards = document.querySelectorAll(".emotion-card");
   _applyBtn = document.querySelector(".emotions-apply-btn");
   _statusEl = document.getElementById("emotions-status");
+  if (_statusEl && !_lastSent) _lastSent = _statusEl.textContent.trim();
   _abortController = new AbortController();
 
   _selectedEmotion = getCurrentEmotion();
@@ -136,7 +137,6 @@ export function destroyEmotions() {
     _stopListenerWatch = null;
   }
   _listenerStatus = null;
-  _lastSent = "";
   _timers.flush();
   destroyNeck();
   _cards = null;
