@@ -6,6 +6,8 @@ import {
 } from "../ros/connection.js";
 
 const GALLERY_RETRY_MS = 2000;
+const CAPTURE_BUTTONS = [0, 5, 7];
+const CAPTURE_COOLDOWN_MS = 400;
 // Requests that start (or cancel) a job; the node answers them only when it refuses.
 const PIPELINE_ACTIONS = ["upload", "dataset", "train", "label", "cancel_job"];
 
@@ -20,6 +22,32 @@ const PIPELINE_CALLBACKS = {
 let _unsubResponse    = null;
 let _galleryOffset       = 0;
 let _galleryRetryTimer   = null;
+let _gamepadFrame        = null;
+let _gamepadHeld         = false;
+let _lastCapture         = 0;
+
+function _captureFromControl() {
+  const now = performance.now();
+  if (now - _lastCapture < CAPTURE_COOLDOWN_MS) return;
+  _lastCapture = now;
+  _onCapture();
+}
+
+function _onKeyDown(event) {
+  if (event.code !== "Space" || event.repeat) return;
+  if (event.target.closest?.("input, textarea, select, button, [contenteditable]")) return;
+  event.preventDefault();
+  _captureFromControl();
+}
+
+function _pollGamepads() {
+  const pressed = [...(navigator.getGamepads?.() ?? [])].some(
+    (pad) => pad && CAPTURE_BUTTONS.some((i) => pad.buttons[i]?.pressed),
+  );
+  if (pressed && !_gamepadHeld) _captureFromControl();
+  _gamepadHeld = pressed;
+  _gamepadFrame = requestAnimationFrame(_pollGamepads);
+}
 
 function _onCapture() {
   const frame = LabelerView.grabFrame();
@@ -149,6 +177,10 @@ export function initLabeler() {
 
   _loadRound();
 
+  document.addEventListener("keydown", _onKeyDown);
+  _gamepadHeld = true;
+  _gamepadFrame = requestAnimationFrame(_pollGamepads);
+
   console.log("[labeler] Page initialized.");
 }
 
@@ -160,6 +192,10 @@ export function destroyLabeler() {
 
   clearTimeout(_galleryRetryTimer);
   _galleryRetryTimer   = null;
+
+  document.removeEventListener("keydown", _onKeyDown);
+  cancelAnimationFrame(_gamepadFrame);
+  _gamepadFrame = null;
 
   LabelerView.destroyView();
   console.log("[labeler] Page destroyed.");

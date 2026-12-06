@@ -125,7 +125,7 @@
   background: var(--card-secondary);
 }
 
-.task-block-head { display: flex; align-items: center; gap: 10px; }
+.task-block-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
 .task-block-num {
   display: grid;
@@ -161,6 +161,7 @@
 
 .task-btn {
   min-width: 96px;
+  white-space: nowrap;
   padding: 8px 18px;
   border: none;
   border-radius: var(--radius);
@@ -439,3 +440,8 @@
 .repo-changes { color: #ffcc66; font-size: 12px; white-space: nowrap; }
 .repo-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
 .repo-log { height: 220px; margin-top: 12px; }
+
+@media (max-width: 520px) {
+  .task-block-head .task-block-spacer { flex-basis: 100%; }
+  .task-block-head .task-btn { flex: 1; }
+}

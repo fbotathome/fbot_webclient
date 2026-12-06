@@ -41,7 +41,9 @@ const LONG_PRESS_MS = 450;
 // Same rule as ROUND_NAME in ros_nodes/labelerNode.py: the name becomes a folder.
 const ROUND_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;
 // Long side of a photo from this device's camera; larger frames are scaled down.
-const MAX_PHOTO_SIDE = 1920;
+const MAX_PHOTO_SIDE = 1280;
+const PHOTO_QUALITY = 0.9;
+const PREVIEW_QUALITY = 50;
 const CAMERA_PROMPT_WAIT_MS = 2000;
 const CAMERA_CONSTRAINTS = {
     audio: false,
@@ -95,6 +97,7 @@ export function initView() {
     _els.saveBtn          = document.getElementById("labeler-gallery-save");
     _els.clearBtn         = document.getElementById("labeler-gallery-clear");
     _els.roboflowStatus   = document.getElementById("labeler-roboflow-status");
+    _els.path             = document.getElementById("labeler-path");
     _els.uploadBtn        = document.getElementById("labeler-upload");
     _els.uploadLabelsBtn  = document.getElementById("labeler-upload-labels");
     _els.datasetNewBtn    = document.getElementById("labeler-dataset-new");
@@ -145,8 +148,8 @@ export function initView() {
 // ── Pipeline: Roboflow, training, labeling ─────────────────────────────────
 
 /** status: { roboflow, versions, models, job } from the node. */
-export function setPipelineStatus({ roboflow, versions, models, job }) {
-    _pipeline = { roboflow, versions, models };
+export function setPipelineStatus({ roboflow, versions, models, job, root }) {
+    _pipeline = { roboflow, versions, models, root };
     if (job) _job = job;
     _renderPipeline();
 }
@@ -195,6 +198,9 @@ function _syncPipeline() {
     _els.roboflowStatus.textContent = !roboflow ? "…"
         : roboflow.configured ? `Project: ${roboflow.project}`
         : `Not set up: add ROBOFLOW_API_KEY and ROBOFLOW_PROJECT to ${roboflow.config_file}`;
+    const path = _pipeline.root && _currentRound ? `${_pipeline.root}/${_currentRound}` : "";
+    _els.path.textContent = path && `Saved in ${path}`;
+    _els.path.title = path;
     const ready = !busy && !!roboflow?.configured;
     _els.uploadBtn.disabled = !ready || photos === 0;
     _els.uploadLabelsBtn.disabled = !ready || !round?.labeled;
@@ -318,7 +324,7 @@ function _showRobotFeed(topic) {
         _els.feedPlaceholder.style.display = "none";
         setStatus(true, "Live · robot camera");
     };
-    _els.feedImg.src = streamUrl(topic);
+    _els.feedImg.src = `${streamUrl(topic)}&quality=${PREVIEW_QUALITY}`;
 }
 
 function stopFeed() {
@@ -351,7 +357,7 @@ export function grabFrame() {
     canvas.width = Math.round(video.videoWidth * scale);
     canvas.height = Math.round(video.videoHeight * scale);
     canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-    return { image: canvas.toDataURL("image/jpeg", 0.92) };
+    return { image: canvas.toDataURL("image/jpeg", PHOTO_QUALITY) };
 }
 
 export function triggerFlash() {

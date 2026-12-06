@@ -194,6 +194,11 @@ def _jpeg_data_url(jpeg: bytes) -> str:
 
 # ── Dataset ──────────────────────────────────────────────────────────────────
 
+def _display_path(path) -> str:
+    path, home = str(path), os.path.expanduser("~")
+    return "~" + path[len(home):] if path == home or path.startswith(home + os.sep) else path
+
+
 class Dataset:
     """
     As fotos em disco, por rodada, mais as capturas que ainda não foram salvas (só em
@@ -459,6 +464,7 @@ class LabelerNode(Node):
             "versions": self._done_versions("_versions", "data.yaml"),
             "models": self._done_versions("_models", "weights/best.pt"),
             "job": self._job.public() if self._job else None,
+            "root": _display_path(self._root),
         })
 
     def _start_job(self, kind: str, label: str, work):

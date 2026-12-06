@@ -72,20 +72,15 @@ class SystemUsage:
     def summary(self):
         return {"cpu": self.cpu(), "memory": self.memory(), "gpu": self.gpu()}
 
-    def _gpu_memory_by_pid(self):
+    def _gpu_by_pid(self):
         if not self._nvidia:
             return {}
         try:
-            rows = _smi("--query-compute-apps=pid,used_memory")
+            out = subprocess.run(["nvidia-smi", "pmon", "-c", "1", "-s", "um"], capture_output=True, text=True,
+                                 timeout=SMI_TIMEOUT_S)
         except (OSError, subprocess.TimeoutExpired):
             return {}
-        used = {}
-        for row in rows:
-            try:
-                used[int(row[0])] = used.get(int(row[0]), 0.0) + float(row[1])
-            except (ValueError, IndexError):
-                continue
-        return used
+        return parse_pmon(out.stdout) if out.returncode == 0 else {}
 
     def processes(self):
         procs = []
@@ -97,7 +92,7 @@ class SystemUsage:
                 continue
         time.sleep(CPU_SAMPLE_S)
         cores = psutil.cpu_count() or 1
-        gpu_mem = self._gpu_memory_by_pid()
+        gpu = self._gpu_by_pid()
         rows = []
         for p in procs:
             try:
@@ -111,10 +106,39 @@ class SystemUsage:
             cmdline = p.info["cmdline"] or []
             rows.append({"pid": p.pid, "name": display_name(p.info["name"] or "?", cmdline),
                          "user": p.info["username"], "cpu": round(cpu, 1), "memory_mb": round(rss / 2 ** 20, 1),
-                         "gpu_memory_mb": gpu_mem.get(p.pid),
+                         "gpu": gpu.get(p.pid, {}).get("gpu"), "gpu_memory_mb": gpu.get(p.pid, {}).get("memory"),
                          "command": " ".join(cmdline)[:COMMAND_CHARS]})
         rows.sort(key=lambda r: r["cpu"], reverse=True)
         return {"processes": rows, "cores": cores, "gpu_per_process": self._nvidia}
+
+
+def parse_pmon(text):
+    lines = text.splitlines()
+    if not lines or not lines[0].startswith("#"):
+        return {}
+    header = lines[0].lstrip("#").split()
+    if "pid" not in header:
+        return {}
+    cols = {"gpu": header.index("sm") if "sm" in header else None,
+            "memory": header.index("fb") if "fb" in header else None}
+    pid_col = header.index("pid")
+    result = {}
+    for line in lines[1:]:
+        if line.startswith("#"):
+            continue
+        fields = line.split()
+        try:
+            pid = int(fields[pid_col])
+        except (ValueError, IndexError):
+            continue
+        entry = result.setdefault(pid, {"gpu": 0.0, "memory": None})
+        for key, col in cols.items():
+            try:
+                value = float(fields[col])
+            except (TypeError, ValueError, IndexError):
+                continue
+            entry[key] = (entry[key] or 0.0) + value
+    return result
 
 
 def display_name(name, cmdline):

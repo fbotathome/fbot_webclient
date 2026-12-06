@@ -6,6 +6,7 @@ const COLUMNS = [
   { key: "pid", label: "PID", numeric: true },
   { key: "cpu", label: "CPU", numeric: true },
   { key: "memory_mb", label: "Memory", numeric: true },
+  { key: "gpu", label: "GPU", numeric: true, gpu: true },
   { key: "gpu_memory_mb", label: "GPU memory", numeric: true, gpu: true },
   { key: "user", label: "User", numeric: false },
 ];
@@ -16,7 +17,7 @@ let _sort = { key: "cpu", desc: true };
 
 function _format(key, value) {
   if (value == null) return "";
-  if (key === "cpu") return `${value.toFixed(1)}%`;
+  if (key === "cpu" || key === "gpu") return `${value.toFixed(1)}%`;
   if (key === "memory_mb" || key === "gpu_memory_mb") {
     return value >= 1024 ? `${(value / 1024).toFixed(1)} GB` : `${value.toFixed(0)} MB`;
   }
@@ -68,7 +69,7 @@ export function setProcesses(data, error) {
   }
   _els.state.classList.remove("dash-procs-state--error");
   _data = data;
-  if (_sort.key === "gpu_memory_mb" && !data.gpu_per_process) _sort = { key: "cpu", desc: true };
+  if ((_sort.key === "gpu" || _sort.key === "gpu_memory_mb") && !data.gpu_per_process) _sort = { key: "cpu", desc: true };
   render();
 }
 

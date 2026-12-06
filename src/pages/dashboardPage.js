@@ -41,10 +41,10 @@ const _els = {};
 
 function _cacheElements() {
   for (const id of [
-    "cpu-val", "cpu-bar", "memory-val", "memory-bar", "memory-sub", "wifi-val", "wifi-bar", "wifi-sub",
+    "wifi-val", "wifi-bar", "wifi-sub",
     "nodes-val", "topics-val", "nodes-card", "topics-card", "dash-cards", "dash-connection",
     "dash-connection-text", "dash-list", "dash-list-title", "dash-list-filter", "dash-list-items",
-    "dash-list-close", "dash-power-grid", "cpu-card", "memory-card", "gpu-card", "gpu-val", "gpu-bar", "gpu-sub",
+    "dash-list-close", "dash-power-grid", "cpu-card", "memory-card", "gpu-card",
     "dash-procs", "dash-procs-close", "dash-topic", "dash-topic-back", "dash-topic-close",
   ]) {
     _els[id] = document.getElementById(id);
@@ -70,32 +70,42 @@ function _formatWifi(wifi) {
   return { main: wifi.ssid, sub: parts.join(" · "), signal: wifi.signal ?? 0 };
 }
 
+const USAGE_KINDS = ["cpu", "memory", "gpu"];
+const USAGE_LABELS = { cpu: "CPU", memory: "Memory", gpu: "GPU" };
+const USAGE_ICONS = { cpu: "cpu.svg", memory: "hard-drive.svg", gpu: "gpu.svg" };
+
+function _usage(kind, data) {
+  if (kind === "cpu") return { percent: data.cpu, sub: "Show processes" };
+  if (kind === "memory") {
+    const mem = data.memory;
+    return { percent: mem.percent, sub: `${mem.used_gb} / ${mem.total_gb} GB`, title: `${mem.available_gb} GB free` };
+  }
+  const gpu = data.gpu;
+  if (!gpu) return { percent: null, sub: "No NVIDIA or Jetson GPU found" };
+  const sub = gpu.memory_total_mb
+    ? `VRAM ${(gpu.memory_used_mb / 1024).toFixed(1)} / ${(gpu.memory_total_mb / 1024).toFixed(1)} GB`
+    : "Shares system memory";
+  return { percent: gpu.percent, sub, title: gpu.name };
+}
+
+function _fillUsageCard(card, kind, data) {
+  const { percent, sub, title } = _usage(kind, data);
+  card.querySelector(".card-value").textContent = percent == null ? "None" : `${Number(percent).toFixed(0)}%`;
+  _setBar(card.querySelector(".dash-bar-fill"), percent ?? 0, _highUsage);
+  const subEl = card.querySelector(".dash-card-sub");
+  subEl.textContent = sub;
+  subEl.title = title ?? sub;
+}
+
 function _updateCards(data) {
   _status = data;
-  _els["cpu-val"].textContent = `${Number(data.cpu).toFixed(0)}%`;
-  _setBar(_els["cpu-bar"], data.cpu, _highUsage);
-
-  const mem = data.memory;
-  _els["memory-val"].textContent = `${mem.used_gb} / ${mem.total_gb} GB`;
-  _els["memory-val"].title = _els["memory-val"].textContent;
-  _setBar(_els["memory-bar"], mem.percent, _highUsage);
-  _els["memory-sub"].textContent = `${Number(mem.percent).toFixed(0)}% used · ${mem.available_gb} GB available`;
+  for (const kind of USAGE_KINDS) _fillUsageCard(_els[`${kind}-card`], kind, data);
 
   const wifi = _formatWifi(data.wifi);
   _els["wifi-val"].textContent = wifi.main;
   _els["wifi-val"].title = wifi.main;
   _setBar(_els["wifi-bar"], wifi.signal, _weakSignal);
   _els["wifi-sub"].textContent = wifi.sub;
-
-  const gpu = data.gpu;
-  _els["gpu-val"].textContent = gpu ? `${Number(gpu.percent).toFixed(0)}%` : "None";
-  _setBar(_els["gpu-bar"], gpu?.percent ?? 0, _highUsage);
-  _els["gpu-sub"].textContent = !gpu
-    ? "No NVIDIA or Jetson GPU found"
-    : gpu.memory_total_mb
-      ? `${(gpu.memory_used_mb / 1024).toFixed(1)} / ${(gpu.memory_total_mb / 1024).toFixed(1)} GB · ${gpu.name}`
-      : gpu.name;
-  _els["gpu-sub"].title = _els["gpu-sub"].textContent;
   _renderMachineCards();
 
   _els["nodes-val"].textContent = data.nodes_count;
@@ -219,49 +229,57 @@ function _openTopic(name) {
   _topicTimer = setInterval(() => publishTopicWatch(name), TOPIC_WATCH_PERIOD_MS);
 }
 
-function _machineCard(m) {
+function _machineCard(m, kind) {
   const card = document.createElement("button");
   card.className = "card dash-card-button";
   card.dataset.usage = m.id;
+  card.dataset.kind = kind;
   card.setAttribute("aria-expanded", "false");
   card.innerHTML = `
-    <h3 class="card-title"><img src="assets/cards/cpu.svg" class="card-icon" alt="" /><span></span></h3>
+    <h3 class="card-title"><img src="assets/cards/${USAGE_ICONS[kind]}" class="card-icon" alt="" /><span></span></h3>
     <p class="card-value">--</p>
     <div class="dash-bar"><div class="dash-bar-fill"></div></div>
     <p class="dash-card-sub"></p>`;
-  card.querySelector(".card-title span").textContent = m.name;
-  card.addEventListener("click", () => _toggleProcesses(card, m.id, `Processes · ${m.name}`, "cpu"), {
+  card.querySelector(".card-title span").textContent = `${m.name} ${USAGE_LABELS[kind]}`;
+  const sortKey = kind === "memory" ? "memory_mb" : kind;
+  card.addEventListener("click", () => _toggleProcesses(card, m.id, `Processes · ${m.name}`, sortKey), {
     signal: _abortController.signal,
   });
   return card;
 }
 
 function _renderMachineCards() {
+  const local = _machines.find((m) => {
+    const hostname = _powerStates[m.id]?.status?.hostname;
+    return !!hostname && hostname === _status?.hostname;
+  });
+  for (const kind of USAGE_KINDS) {
+    const label = USAGE_LABELS[kind];
+    _els[`${kind}-card`].querySelector(".card-title span").textContent = local ? `${local.name} ${label}` : label;
+  }
   for (const m of _machines) {
-    const card = _els["dash-cards"].querySelector(`[data-usage="${m.id}"]`);
-    if (!card) continue;
     const state = _powerStates[m.id];
     const s = state?.status;
-    card.hidden = !!s?.hostname && s.hostname === _status?.hostname;
     const usage = state?.online ? s?.usage : null;
-    const value = card.querySelector(".card-value");
-    const sub = card.querySelector(".dash-card-sub");
-    if (!usage) {
-      value.textContent = state?.online ? "Online" : "Offline";
+    const cards = [..._els["dash-cards"].querySelectorAll(`[data-usage="${m.id}"]`)];
+    cards.forEach((card, i) => {
+      card.hidden = (!!s?.hostname && s.hostname === _status?.hostname) || (!usage && i > 0);
+      if (usage) {
+        card.disabled = false;
+        _fillUsageCard(card, card.dataset.kind, usage);
+        return;
+      }
+      card.querySelector(".card-title span").textContent = m.name;
+      card.querySelector(".card-value").textContent = state?.online ? "Online" : "Offline";
       _setBar(card.querySelector(".dash-bar-fill"), 0, _highUsage);
-      sub.textContent = state?.online
+      card.querySelector(".dash-card-sub").textContent = state?.online
         ? "Update its powerNode.py to see its usage"
         : s ? "No heartbeat from its power node" : "No power node seen";
       card.disabled = !state?.online;
-      continue;
-    }
-    card.disabled = false;
-    value.textContent = `CPU ${Number(usage.cpu).toFixed(0)}%`;
-    _setBar(card.querySelector(".dash-bar-fill"), usage.cpu, _highUsage);
-    sub.textContent = [
-      `Memory ${Number(usage.memory.percent).toFixed(0)}%`,
-      usage.gpu ? `GPU ${Number(usage.gpu.percent).toFixed(0)}%` : "no GPU",
-    ].join(" · ");
+    });
+    if (usage) cards.forEach((card) => {
+      card.querySelector(".card-title span").textContent = `${m.name} ${USAGE_LABELS[card.dataset.kind]}`;
+    });
   }
 }
 
@@ -374,7 +392,9 @@ function _buildPower() {
   });
 
   grid.replaceChildren(...cards, all);
-  for (const m of _machines) _els["dash-cards"].insertBefore(_machineCard(m), _els["nodes-card"]);
+  for (const m of _machines) {
+    for (const kind of USAGE_KINDS) _els["dash-cards"].append(_machineCard(m, kind));
+  }
   _renderPower();
   _renderMachineCards();
 }
@@ -439,7 +459,7 @@ export async function initDashboard() {
   _els["dash-list-filter"].addEventListener("input", _renderList, { signal });
   _els["cpu-card"].addEventListener("click", () => _toggleProcesses(_els["cpu-card"], null, "Processes · this computer", "cpu"), { signal });
   _els["memory-card"].addEventListener("click", () => _toggleProcesses(_els["memory-card"], null, "Processes · this computer", "memory_mb"), { signal });
-  _els["gpu-card"].addEventListener("click", () => _toggleProcesses(_els["gpu-card"], null, "Processes · this computer", "gpu_memory_mb"), { signal });
+  _els["gpu-card"].addEventListener("click", () => _toggleProcesses(_els["gpu-card"], null, "Processes · this computer", "gpu"), { signal });
   _els["dash-procs-close"].addEventListener("click", _closeProcs, { signal });
   _els["dash-topic-back"].addEventListener("click", () => {
     _closeTopic();
