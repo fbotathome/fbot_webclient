@@ -12,7 +12,7 @@ let _unsubscribe = null;
 let _currentJointPositions = [0, 0, 0, 0, 0, 0];
 
 const GRIPPER_MIN = 0.0;
-const GRIPPER_MAX = 0.9;
+const GRIPPER_MAX = 0.85;
 
 // MoveIt planning group (xarm_moveit_config SRDF) used for collision checks.
 const ARM_GROUP_NAME = "xarm6";
