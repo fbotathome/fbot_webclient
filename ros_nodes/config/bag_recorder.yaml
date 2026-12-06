@@ -14,10 +14,10 @@ max_size_gb: 20
 presets:
   navigation:
     name: Navigation
-    topics: [/scan, /tf, /tf_static, /odom, /odometry/filtered, /amcl_pose, /plan, /goal_pose, /cmd_vel, /map, /rosout]
+    topics: [/scan, /scan2, /scan3, /tf, /tf_static, /odom, /odometry/filtered, /bno055/imu, /amcl_pose, /plan, /goal_pose, /cmd_vel, /map, /rosout]
   manipulation:
     name: Manipulation
-    topics: [/joint_states, /tf, /tf_static, /fbot_webclient/pick/status, /rosout]
+    topics: [/joint_states, /xarm/joint_states, /tf, /tf_static, /fbot_webclient/pick/status, /rosout]
   vision:
     name: Vision (images, large)
     topics: [/femtobolt/color/image_raw, /femtobolt/color/camera_info, /realsense/color/image_raw, /realsense/color/camera_info, /tf, /tf_static, /rosout]
