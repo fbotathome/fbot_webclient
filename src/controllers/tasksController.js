@@ -47,7 +47,7 @@ export function startTaskMonitor(onChange) {
  * replaces everything shown. onSkipped(n) when the runner dropped lines of a flood.
  */
 export function startTaskOutput(onLines, onSkipped) {
-  let historyEnd = 0; // ids only grow within one runner: its live lines up to here came with the history
+  let historyEnd = 0;
   let instance = null;
   let early = []; // live lines from before the history arrived (null once it did)
   let stopped = false;
