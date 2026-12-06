@@ -170,6 +170,7 @@ class PickObjectBridge(Node):
         self._pending = None  # what the running goal changes on success
         self._depth = {}  # camera id -> latest depth Image
         self._camera_info = {}  # camera id -> latest CameraInfo
+        self._depth_subs = []
 
         self._cameras_pub = self.create_publisher(String, "/fbot_webclient/pick/cameras", 10)
         self._detections_pub = self.create_publisher(String, "/fbot_webclient/pick/detections", 10)
@@ -178,12 +179,6 @@ class PickObjectBridge(Node):
             self.create_subscription(
                 Detection3DArray, cam["detections_topic"], partial(self._on_detections, cam["id"]), 10
             )
-        for cam in self._cameras:
-            if cam.get("depth_topic") and cam.get("camera_info_topic"):
-                self.create_subscription(Image, cam["depth_topic"], partial(self._on_depth, cam["id"]), 1)
-                self.create_subscription(
-                    CameraInfo, cam["camera_info_topic"], partial(self._on_camera_info, cam["id"]), 1
-                )
         self.create_subscription(String, "/fbot_webclient/pick/request", self._on_request, 10)
         self.create_subscription(String, "/fbot_webclient/pick/place", self._on_place, 10)
         self.create_subscription(Empty, "/fbot_webclient/pick/cancel", self._on_cancel, 10)
@@ -203,7 +198,25 @@ class PickObjectBridge(Node):
         names = ", ".join(f"{c['id']} ({c['detections_topic']})" for c in self._cameras)
         self.get_logger().info(f"Pick object bridge ready: target frame {self._target_frame}, cameras: {names}")
 
+    def _sync_depth_subscriptions(self):
+        if self._held and not self._depth_subs:
+            for cam in self._cameras:
+                if cam.get("depth_topic") and cam.get("camera_info_topic"):
+                    self._depth_subs += [
+                        self.create_subscription(Image, cam["depth_topic"], partial(self._on_depth, cam["id"]), 1),
+                        self.create_subscription(
+                            CameraInfo, cam["camera_info_topic"], partial(self._on_camera_info, cam["id"]), 1
+                        ),
+                    ]
+        elif not self._held and self._depth_subs:
+            for sub in self._depth_subs:
+                self.destroy_subscription(sub)
+            self._depth_subs = []
+            self._depth.clear()
+            self._camera_info.clear()
+
     def _publish_cameras(self):
+        self._sync_depth_subscriptions()
         cameras = [
             {
                 "id": c["id"],
