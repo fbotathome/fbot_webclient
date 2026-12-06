@@ -132,7 +132,7 @@ tasks:
       - tts: {use_remote: "false"}
       - hotword
       - riva_stt: {use_remote: "false"}
-      - moondream: {use_remote: "true", use_realsense: "false", use_femtobolt: "false"}
+      - moondream: {use_remote: "true"}
       - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/receptionist.rviz"]}
     steps:
       - {name: Setup, executable: gpsr_setup}
@@ -299,7 +299,7 @@ tasks:
       - tts: {use_remote: "false"}
       - hotword
       - vlm_direct: {vlm_api_model: "gemini/gemini-2.5-flash", vlm_api_host: "http://192.168.4.102:11434"}
-      - moondream: {use_remote: "true", use_realsense: "false", use_femtobolt: "false"}
+      - moondream: {use_remote: "true"}
       - rviz: {argv: ["-d", "{share:fbot_behavior}/task/config/rviz/receptionist.rviz"]}
     steps:
       - {name: Run, executable: final}
