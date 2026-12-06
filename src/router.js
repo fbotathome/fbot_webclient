@@ -69,13 +69,15 @@ export function initRouter() {
     if (!link) return;
 
     e.preventDefault();
-    navigate(link.dataset.page);
+    location.hash = link.dataset.page;
   });
 
+  const fromHash = () => {
+    const page = location.hash.slice(1);
+    return Object.hasOwn(pageHandlers, page) ? page : null;
+  };
+  window.addEventListener("hashchange", () => navigate(fromHash() || "dashboard"));
+
   const firstActiveLink = document.querySelector(".menu a.active");
-  if (firstActiveLink) {
-    navigate(firstActiveLink.dataset.page);
-  } else {
-    navigate("dashboard");
-  }
+  navigate(fromHash() || firstActiveLink?.dataset.page || "dashboard");
 }
