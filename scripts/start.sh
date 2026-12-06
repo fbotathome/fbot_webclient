@@ -86,7 +86,7 @@ if [ "$LAUNCH_CAMERA" != "0" ]; then
   CAMERA_PID=$!
 fi
 
-ros2 launch rosbridge_server rosbridge_websocket_launch.xml address:=0.0.0.0 port:=$ROSBRIDGE_PORT &
+ros2 launch rosbridge_server rosbridge_websocket_launch.xml address:=0.0.0.0 port:=$ROSBRIDGE_PORT call_services_in_new_thread:=true &
 BRIDGE_PID=$!
 
 ros2 run web_video_server web_video_server --ros-args -p port:=$WEB_VIDEO_PORT -p default_stream_type:=mjpeg &
