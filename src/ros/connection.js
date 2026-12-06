@@ -464,7 +464,7 @@ export function callGetGroupsNames() {
   return new Promise((resolve, reject) => {
     _getGroupsNamesClient.callService(
       new ROSLIB.ServiceRequest({}),
-      (result) => resolve(result.response),
+      (result) => resolve((result.poses || []).map((group) => group.type)),
       (error) => {
         console.error("[ROS] Error calling get_groups_names:", error);
         reject(error);
