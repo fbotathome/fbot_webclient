@@ -638,3 +638,104 @@ button.dash-card-button[aria-expanded="true"] {
 @media (min-width: 900px) {
   .cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
+
+.card-temp {
+  margin-left: auto;
+  padding-left: 6px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sidebar-muted);
+  white-space: nowrap;
+}
+
+.card-temp--warn { color: #ffb300; }
+.card-temp--hot { color: var(--danger); }
+
+.dash-health {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: var(--gap);
+  padding: 10px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.dash-health[hidden],
+.dash-health-base[hidden] { display: none; }
+
+.dash-health--stale > * { opacity: 0.35; }
+
+.dash-health-base,
+.dash-health-sensors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dash-health-base {
+  padding-right: 16px;
+  border-right: 1px solid var(--line-soft);
+}
+
+.dash-chip,
+.dash-sensor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--card-secondary);
+  border: 1px solid var(--line-soft);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.dash-chip-label { color: var(--sidebar-muted); }
+.dash-chip-value { font-weight: 600; }
+.dash-chip--ok .dash-chip-value { color: #4caf50; }
+.dash-chip--warn .dash-chip-value { color: #ffb300; }
+.dash-chip--bad {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+.dash-chip--bad .dash-chip-value { color: var(--danger-foreground); }
+
+button.dash-sensor {
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+button.dash-sensor:hover { border-color: var(--line); }
+
+.dash-sensor-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sidebar-muted);
+  opacity: 0.5;
+}
+
+.dash-sensor-hz {
+  color: var(--sidebar-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-sensor[data-state="ok"] .dash-sensor-dot { background: #4caf50; opacity: 1; }
+.dash-sensor[data-state="silent"] { border-color: var(--danger); }
+.dash-sensor[data-state="silent"] .dash-sensor-dot { background: var(--danger); opacity: 1; }
+.dash-sensor[data-state="silent"] .dash-sensor-hz { color: var(--danger-foreground); }
+.dash-sensor[data-state="off"] { opacity: 0.6; }
+
+@media (max-width: 700px) {
+  .dash-health-base {
+    padding-right: 0;
+    border-right: 0;
+  }
+}

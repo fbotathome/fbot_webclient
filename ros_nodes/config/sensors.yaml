@@ -1,0 +1,17 @@
+sensors:
+  - {name: Ground laser, topic: /scan2}
+  - {name: Back laser, topic: /scan3}
+  - {name: Sick laser, topic: /scan}
+  - {name: IMU, topic: /bno055/imu}
+  - {name: Odometry, topic: /odom}
+  - {name: Joint states, topic: /joint_states}
+  - {name: Arm, topic: /xarm/joint_states}
+  - {name: Femto Bolt, topic: /femtobolt/color/camera_info}
+  - {name: RealSense, topic: /realsense/color/camera_info}
+  - {name: Nav2, node: bt_navigator}
+
+base:
+  battery_voltage: /hoverboard/battery_voltage
+  temperature: /hoverboard/temperature
+  emergency_button: /emergency_button
+  connected: /hoverboard/connected

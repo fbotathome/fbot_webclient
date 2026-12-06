@@ -14,6 +14,8 @@ JETSON_LOAD_FILES = [
     "/sys/devices/platform/17000000.gpu/load",
     "/sys/devices/platform/bus@0/17000000.gpu/load",
 ]
+THERMAL_ROOT = "/sys/class/thermal"
+CPU_SENSORS = (("coretemp", "Package id 0"), ("k10temp", "Tctl"), ("zenpower", "Tctl"))
 SMI_TIMEOUT_S = 2
 CPU_SAMPLE_S = 0.5
 COMMAND_CHARS = 160
@@ -33,6 +35,40 @@ def _jetson_load_file():
             + sorted(glob.glob("/sys/devices/platform/bus@0/*gpu*/load")):
         if os.access(path, os.R_OK):
             return path
+    return None
+
+
+def thermal_zones(root=THERMAL_ROOT):
+    zones = {}
+    for zone in sorted(glob.glob(os.path.join(root, "thermal_zone*"))):
+        try:
+            with open(os.path.join(zone, "type")) as f:
+                name = f.read().strip()
+            with open(os.path.join(zone, "temp")) as f:
+                temp = int(f.read().strip()) / 1000.0
+        except (OSError, ValueError):
+            continue
+        if -40 < temp < 150:
+            zones[name] = max(temp, zones.get(name, temp))
+    return zones
+
+
+def zone_max(zones, word):
+    temps = [t for name, t in zones.items() if word in name.lower()]
+    return max(temps) if temps else None
+
+
+def _psutil_cpu_temp():
+    try:
+        sensors = psutil.sensors_temperatures()
+    except (AttributeError, OSError):
+        return None
+    for chip, label in CPU_SENSORS:
+        for entry in sensors.get(chip, []):
+            if entry.label == label:
+                return entry.current
+        if sensors.get(chip):
+            return max(e.current for e in sensors[chip])
     return None
 
 
@@ -69,8 +105,25 @@ class SystemUsage:
                     "memory_total_mb": None}
         return None
 
+    def temperatures(self):
+        zones = thermal_zones()
+        cpu = _psutil_cpu_temp()
+        if cpu is None:
+            cpu = zone_max(zones, "cpu")
+        if cpu is None and zones:
+            cpu = max(zones.values())
+        gpu = None
+        if self._nvidia:
+            try:
+                gpu = float(_smi("--query-gpu=temperature.gpu")[0][0])
+            except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
+                gpu = None
+        if gpu is None:
+            gpu = zone_max(zones, "gpu")
+        return {"cpu": None if cpu is None else round(cpu, 1), "gpu": None if gpu is None else round(gpu, 1)}
+
     def summary(self):
-        return {"cpu": self.cpu(), "memory": self.memory(), "gpu": self.gpu()}
+        return {"cpu": self.cpu(), "memory": self.memory(), "gpu": self.gpu(), "temperatures": self.temperatures()}
 
     def _gpu_by_pid(self):
         if not self._nvidia:

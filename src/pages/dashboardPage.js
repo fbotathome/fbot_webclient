@@ -6,6 +6,7 @@ import { onConnectionChange, callProcesses, subscribeTopicProbe, publishTopicWat
 import { initProcessesView, showProcesses, setProcesses } from "../views/processesView.js";
 import { initTopicView, showTopic, setTopicProbe, currentTopic, closeTopic } from "../views/topicView.js";
 import CONFIG from "../config.js";
+import { el } from "../util.js";
 
 // robotStatusPublisher.py publishes once a second.
 const STALE_AFTER_MS = 3500;
@@ -45,6 +46,7 @@ function _cacheElements() {
     "nodes-val", "topics-val", "nodes-card", "topics-card", "dash-cards", "dash-connection",
     "dash-connection-text", "dash-list", "dash-list-title", "dash-list-filter", "dash-list-items",
     "dash-list-close", "dash-power-grid", "cpu-card", "memory-card", "gpu-card",
+    "dash-health", "dash-health-base", "dash-health-sensors",
     "dash-procs", "dash-procs-close", "dash-topic", "dash-topic-back", "dash-topic-close",
   ]) {
     _els[id] = document.getElementById(id);
@@ -74,8 +76,12 @@ const USAGE_KINDS = ["cpu", "memory", "gpu"];
 const USAGE_LABELS = { cpu: "CPU", memory: "Memory", gpu: "GPU" };
 const USAGE_ICONS = { cpu: "cpu.svg", memory: "hard-drive.svg", gpu: "gpu.svg" };
 
+const TEMP_WARN_C = 80;
+const TEMP_HOT_C = 90;
+const SENSOR_STATE_TEXT = { silent: "silent", off: "not running" };
+
 function _usage(kind, data) {
-  if (kind === "cpu") return { percent: data.cpu, sub: "Show processes" };
+  if (kind === "cpu") return { percent: data.cpu, sub: "Show processes", temp: data.temperatures?.cpu };
   if (kind === "memory") {
     const mem = data.memory;
     return { percent: mem.percent, sub: `${mem.used_gb} / ${mem.total_gb} GB`, title: `${mem.available_gb} GB free` };
@@ -85,11 +91,81 @@ function _usage(kind, data) {
   const sub = gpu.memory_total_mb
     ? `VRAM ${(gpu.memory_used_mb / 1024).toFixed(1)} / ${(gpu.memory_total_mb / 1024).toFixed(1)} GB`
     : "Shares system memory";
-  return { percent: gpu.percent, sub, title: gpu.name };
+  return { percent: gpu.percent, sub, title: gpu.name, temp: data.temperatures?.gpu };
+}
+
+function _setTemp(card, temp) {
+  let el = card.querySelector(".card-temp");
+  if (temp == null) {
+    el?.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement("span");
+    el.className = "card-temp";
+    card.querySelector(".card-title").append(el);
+  }
+  el.textContent = `${Math.round(temp)}°C`;
+  el.classList.toggle("card-temp--warn", temp >= TEMP_WARN_C && temp < TEMP_HOT_C);
+  el.classList.toggle("card-temp--hot", temp >= TEMP_HOT_C);
+}
+
+function _chip(className, label, value) {
+  const chip = document.createElement("span");
+  chip.className = `dash-chip ${className}`;
+  chip.append(el("span", "dash-chip-label", label), el("span", "dash-chip-value", value));
+  return chip;
+}
+
+function _renderHealth(health) {
+  _els["dash-health"].hidden = !health;
+  if (!health) return;
+  const base = health.base ?? {};
+  const chips = [];
+  if (base.emergency_button != null) {
+    chips.push(_chip(base.emergency_button ? "dash-chip--bad" : "dash-chip--ok", "E-stop",
+      base.emergency_button ? "PRESSED" : "Released"));
+  }
+  if (base.connected != null) {
+    chips.push(_chip(base.connected ? "dash-chip--ok" : "dash-chip--bad", "Base",
+      base.connected ? "Connected" : "Disconnected"));
+  }
+  if (base.battery_voltage != null) chips.push(_chip("", "Battery", `${base.battery_voltage.toFixed(1)} V`));
+  if (base.temperature != null) {
+    const hot = base.temperature >= TEMP_HOT_C ? "dash-chip--bad" : base.temperature >= TEMP_WARN_C ? "dash-chip--warn" : "";
+    chips.push(_chip(hot, "Base temp", `${Math.round(base.temperature)}°C`));
+  }
+  _els["dash-health-base"].replaceChildren(...chips);
+  _els["dash-health-base"].hidden = !chips.length;
+  const list = _els["dash-health-sensors"];
+  const key = health.sensors.map((s) => `${s.name}\u0000${s.topic ?? ""}`).join("\u0001");
+  if (list.dataset.key !== key) {
+    list.dataset.key = key;
+    list.replaceChildren(...health.sensors.map((s) => {
+      const item = document.createElement(s.topic ? "button" : "span");
+      item.className = "dash-sensor";
+      item.append(el("span", "dash-sensor-dot"), el("span", "dash-sensor-name", s.name), el("span", "dash-sensor-hz"));
+      if (s.topic) {
+        item.type = "button";
+        item.title = s.topic;
+        item.addEventListener("click", () => {
+          _closeProcs();
+          _openTopic(s.topic);
+        }, { signal: _abortController.signal });
+      }
+      return item;
+    }));
+  }
+  health.sensors.forEach((s, i) => {
+    const item = list.children[i];
+    item.dataset.state = s.state;
+    item.lastChild.textContent = s.state === "ok" ? (s.hz != null ? `${s.hz} Hz` : "running") : SENSOR_STATE_TEXT[s.state];
+  });
 }
 
 function _fillUsageCard(card, kind, data) {
-  const { percent, sub, title } = _usage(kind, data);
+  const { percent, sub, title, temp } = _usage(kind, data);
+  _setTemp(card, temp);
   card.querySelector(".card-value").textContent = percent == null ? "None" : `${Number(percent).toFixed(0)}%`;
   _setBar(card.querySelector(".dash-bar-fill"), percent ?? 0, _highUsage);
   const subEl = card.querySelector(".dash-card-sub");
@@ -100,6 +176,7 @@ function _fillUsageCard(card, kind, data) {
 function _updateCards(data) {
   _status = data;
   for (const kind of USAGE_KINDS) _fillUsageCard(_els[`${kind}-card`], kind, data);
+  _renderHealth(data.health);
 
   const wifi = _formatWifi(data.wifi);
   _els["wifi-val"].textContent = wifi.main;
@@ -138,6 +215,7 @@ function _renderFreshness() {
   bar.classList.add(`dash-connection--${state}`);
   text.textContent = message;
   _els["dash-cards"]?.classList.toggle("dash-cards--stale", state !== "ok" && _status !== null);
+  _els["dash-health"]?.classList.toggle("dash-health--stale", state !== "ok" && _status !== null);
 }
 
 function _renderList() {
@@ -509,6 +587,10 @@ export function destroyDashboard() {
   if (_els["dash-procs"]) _closeProcs();
   if (_els["dash-topic"]) _closeTopic();
   _els["dash-cards"]?.querySelectorAll("[data-usage]").forEach((card) => card.remove());
+  if (_els["dash-health-sensors"]) {
+    _els["dash-health-sensors"].replaceChildren();
+    delete _els["dash-health-sensors"].dataset.key;
+  }
   destroyLogsView();
   clearInterval(_freshnessTimer);
   _freshnessTimer = null;

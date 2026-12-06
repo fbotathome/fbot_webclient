@@ -8,6 +8,7 @@ from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
 from localIp import local_ip
+from sensorHealth import SensorHealth
 from systemUsage import SystemUsage
 from topicProbe import TopicProbe
 
@@ -19,6 +20,7 @@ class RobotStatusPublisher(Node):
         self._usage = SystemUsage()
         self.create_service(Trigger, "/fbot_webclient/processes", self._on_processes)
         self._probe = TopicProbe(self)
+        self._health = SensorHealth(self)
         self.create_timer(1.0, self._publish)
 
     def _on_processes(self, _request, response):
@@ -39,6 +41,7 @@ class RobotStatusPublisher(Node):
                 "nodes_count": len(nodes),
                 "topics": topics,
                 "topics_count": len(topics),
+                "health": self._health.report(set(nodes)),
             }
         )
         try:
