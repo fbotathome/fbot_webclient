@@ -54,7 +54,7 @@ class RobotStatusPublisher(Node):
     def _get_wifi(self):
         try:
             out = subprocess.check_output(
-                ["nmcli", "-t", "-f", "ACTIVE,SSID,SIGNAL", "dev", "wifi"],
+                ["nmcli", "-t", "-f", "ACTIVE,SSID,SIGNAL", "dev", "wifi", "list", "--rescan", "no"],
                 timeout=2,
                 text=True,
             )
