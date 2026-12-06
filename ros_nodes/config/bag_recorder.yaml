@@ -27,15 +27,9 @@ presets:
 
 # Never replayed when playing a bag back (fnmatch patterns): commands that
 # would move the robot or act on its nodes, plus old logs that the Logs panel
-# would show as new. /fbot_webclient/bag/* is always blocked.
+# would show as new. The web client's own commands and the motion topics are
+# always blocked (ALWAYS_BLOCKED in bagRecorder.py).
 play_blocked_topics:
-  - /cmd_vel
-  - /goal_pose
-  - /initialpose
-  - /updateNeck
   - /fbot_face/emotion
-  - /fbot_webclient/pick/request
-  - /fbot_webclient/pick/cancel
-  - /fbot_webclient/tasks/command
   - /rosout
   - /parameter_events

@@ -54,8 +54,19 @@ MAX_BAGS_LISTED = 50
 BAG_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$")
 PLAYER_NODE = "/rosbag2_player"  # node started by `ros2 bag play`
 MIN_RATE, MAX_RATE = 0.05, 20.0
-# Never replayed whatever the config says: they would drive this page.
-ALWAYS_BLOCKED = ["/fbot_webclient/bag/*"]
+# Never replayed whatever the config says: they would drive this page or move the robot.
+ALWAYS_BLOCKED = [
+    "/fbot_webclient/bag/*",
+    "/fbot_webclient/pick/request",
+    "/fbot_webclient/pick/place",
+    "/fbot_webclient/pick/cancel",
+    "/fbot_webclient/tasks/command",
+    "/fbot_webclient/labeler/request",
+    "/cmd_vel",
+    "/goal_pose",
+    "/initialpose",
+    "/updateNeck",
+]
 
 
 def _dir_size(path):
