@@ -178,7 +178,7 @@ function _waitForBridge() {
 export function requestPlace(mode) {
   if (!_held || isPickRunning()) return;
   if (mode === "point" && !_placeTarget) return;
-  _status = { state: "sending", action: "place", message: `Requesting place of ${_held.label}…` };
+  _status = { state: "sending", action: "place", message: `Requesting place of ${displayLabel(_held.label)}…` };
   publishPickPlace(mode === "point" ? { mode, ..._placeTarget } : { mode });
   _waitForBridge();
   _emit();
@@ -186,7 +186,7 @@ export function requestPlace(mode) {
 
 export function requestPick() {
   if (!_selection || _held || isPickRunning()) return;
-  _status = { state: "sending", action: "pick", message: `Requesting pick of ${_selection.label}…` };
+  _status = { state: "sending", action: "pick", message: `Requesting pick of ${displayLabel(_selection.label)}…` };
   publishPickRequest(_selection.seq, _selection.index);
   _waitForBridge();
   _emit();
