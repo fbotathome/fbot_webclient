@@ -4,7 +4,7 @@ import {
   publishSimEstop,
   subscribeEmergencyButton,
   watchSimEstop,
-  callCancelNavigation,
+  cancelAllMotion,
 } from "./ros/connection.js";
 
 onConnectionChange((up) => {
@@ -14,20 +14,25 @@ onConnectionChange((up) => {
 });
 initRouter();
 
+const STOP_REPEAT_MS = 500;
 const simStop = document.getElementById("sim-stop");
 let released = true;
+let holdTimer = null;
 const renderSimStop = () => {
   simStop.textContent = released ? "Stop robot" : "Release stop";
   simStop.classList.toggle("sim-stop--pressed", !released);
   simStop.setAttribute("aria-pressed", String(!released));
+  simStop.title = released ? "Simulation e-stop: stops the wheels, the arm and the gripper" : "Release the simulation e-stop";
 };
 watchSimEstop(({ state }) => (simStop.hidden = state !== "active"));
 subscribeEmergencyButton((value) => {
   released = value;
+  clearInterval(holdTimer);
+  holdTimer = released || simStop.hidden ? null : setInterval(cancelAllMotion, STOP_REPEAT_MS);
   renderSimStop();
 });
 simStop.addEventListener("click", () => {
   publishSimEstop(!released);
-  if (released) callCancelNavigation().catch(() => {});
+  if (released) cancelAllMotion();
 });
 renderSimStop();

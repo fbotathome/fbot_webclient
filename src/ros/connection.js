@@ -663,6 +663,20 @@ export function publishSimEstop(released) {
   for (const delay of [0, 300, 1000]) setTimeout(() => _simEstop.publish(message), delay);
 }
 
+const STOP_ACTIONS = [
+  "/navigate_to_pose", "/navigate_through_poses", "/follow_waypoints",
+  "/fbot_manipulator/manipulation_task", "/execute_task_solution", "/execute_trajectory", "/move_action",
+  "/xarm6_traj_controller/follow_joint_trajectory", "/xarm_gripper_traj_controller/follow_joint_trajectory",
+  "/xarm_gripper/gripper_action",
+].map((name) => createService(`${name}/_action/cancel_goal`, "action_msgs/CancelGoal"));
+
+export function cancelAllMotion() {
+  const request = new ROSLIB.ServiceRequest({
+    goal_info: { goal_id: { uuid: new Array(16).fill(0) }, stamp: { sec: 0, nanosec: 0 } },
+  });
+  for (const client of STOP_ACTIONS) client.callService(request, () => {}, () => {});
+}
+
 export function subscribeEmergencyButton(callback) {
   return trackSubscription(_emergencyButton, (msg) => callback(msg.data));
 }
