@@ -689,10 +689,24 @@ export function publishTopicWatch(topic) {
   _topicWatch.publish(new ROSLIB.Message({ data: JSON.stringify({ topic }) }));
 }
 
-export function callPowerShutdown(machineId) {
-  const client = createService(`/fbot_webclient/power/${machineId}/shutdown`, "std_srvs/Trigger");
+export function requestPower(machineId, action, password, timeoutMs = 8000) {
+  const prefix = `/fbot_webclient/power/${machineId}`;
+  const request = createTopic(`${prefix}/request`, "std_msgs/String");
+  const response = createTopic(`${prefix}/response`, "std_msgs/String");
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   return new Promise((resolve, reject) => {
-    client.callService(new ROSLIB.ServiceRequest({}), resolve, reject);
+    let stop = null;
+    const timer = setTimeout(() => {
+      stop?.();
+      reject(new Error("no answer from its power node"));
+    }, timeoutMs);
+    stop = _subscribeJson(response, (data) => {
+      if (data.id !== id) return;
+      clearTimeout(timer);
+      stop();
+      resolve(data);
+    }, `power response from ${machineId}`);
+    request.publish(new ROSLIB.Message({ data: JSON.stringify({ id, action, password }) }));
   });
 }
 

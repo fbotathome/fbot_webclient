@@ -4,7 +4,7 @@ ROSBRIDGE_PORT=${ROSBRIDGE_PORT:-9090}
 HOST="0.0.0.0"
 HTTP_PORT=8080
 # Power control of this machine (Dashboard); POWER_MACHINE=none skips it.
-# The Jetson runs its own powerNode.py. Powering off needs a sudoers rule (see powerNode.py).
+# The Jetson runs its own powerNode.py. Run scripts/setup_power.sh once on each machine (password + sudoers rule).
 POWER_MACHINE=${POWER_MACHINE:-nuc}
 WEB_VIDEO_PORT=8181
 # Bag downloads (ros_nodes/bagRecorder.py); must match bag_port in src/config.js.

@@ -1,4 +1,4 @@
-import { subscribePowerStatus, callPowerShutdown } from "../ros/connection.js";
+import { subscribePowerStatus, requestPower } from "../ros/connection.js";
 
 // Machines come from config/power_machines.json (each runs ros_nodes/powerNode.py).
 const MACHINES_CONFIG_URL = "config/power_machines.json";
@@ -63,10 +63,10 @@ export function startPowerMonitor(machines, onChange) {
   };
 }
 
-/** Asks one machine to power off: { success, message }. */
-export async function shutdownMachine(machineId) {
+/** action: "shutdown" or "reboot"; the machine checks the password. Gives { success, message }. */
+export async function powerMachine(machineId, action, password) {
   try {
-    const result = await callPowerShutdown(machineId);
+    const result = await requestPower(machineId, action, password);
     return { success: result.success, message: result.message };
   } catch (err) {
     return { success: false, message: `${machineId}: ${err.message || err}` };
@@ -74,8 +74,8 @@ export async function shutdownMachine(machineId) {
 }
 
 /** One at a time, in config order: the machine serving the web client goes last. */
-export async function shutdownAll(machineIds) {
+export async function powerAll(machineIds, action, password) {
   const results = [];
-  for (const id of machineIds) results.push({ id, ...(await shutdownMachine(id)) });
+  for (const id of machineIds) results.push({ id, ...(await powerMachine(id, action, password)) });
   return results;
 }

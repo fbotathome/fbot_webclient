@@ -1,5 +1,5 @@
 import { startStatusMonitor, getStatusAge } from "../controllers/robotStatusController.js";
-import { loadMachines, startPowerMonitor, shutdownMachine, shutdownAll } from "../controllers/powerController.js";
+import { loadMachines, startPowerMonitor, powerMachine, powerAll } from "../controllers/powerController.js";
 import { startLogs } from "../controllers/logsController.js";
 import { initLogsView, renderLogs, destroyLogsView } from "../views/logsView.js";
 import { onConnectionChange, callProcesses, subscribeTopicProbe, publishTopicWatch } from "../ros/connection.js";
@@ -11,8 +11,6 @@ import { el } from "../util.js";
 // robotStatusPublisher.py publishes once a second.
 const STALE_AFTER_MS = 3500;
 const FRESHNESS_PERIOD_MS = 1000;
-// A first click arms a shutdown button; it must be confirmed within this time.
-const CONFIRM_WINDOW_MS = 5000;
 const HIGH_USAGE_PERCENT = 85; // CPU/memory: red from here up
 const WEAK_SIGNAL_PERCENT = 30; // Wi-Fi: red from here down (high signal is good)
 const PROCESSES_PERIOD_MS = 2000;
@@ -36,7 +34,7 @@ let _topicTimer = null;
 let _stopProbe = null;
 let _machines = [];
 let _powerStates = {};
-const _armed = new Map(); // button -> timeout id, for armed (awaiting confirmation) shutdown buttons
+const _busy = new Set();
 
 const _els = {};
 
@@ -392,34 +390,51 @@ function _formatUptime(seconds) {
   return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
 }
 
-function _disarm(button) {
-  clearTimeout(_armed.get(button));
-  _armed.delete(button);
-  button.classList.remove("dash-shutdown-btn--confirm");
-  button.textContent = button.dataset.label;
-  button.nextElementSibling.hidden = true; // the Cancel button
+const ACTIONS = {
+  reboot: { label: "Restart", verb: "restart", can: "can_reboot" },
+  shutdown: { label: "Shutdown", verb: "power off", can: "can_shutdown" },
+};
+
+function _closeConfirm(card) {
+  const form = card.querySelector(".dash-power-confirm");
+  form.hidden = true;
+  form.querySelector("input").value = "";
+  card.querySelector(".dash-power-actions").hidden = false;
+  _renderPower();
 }
 
-/** First click arms (asks for confirmation); a second click within the window runs `action`. */
-function _confirmable(button, confirmText, action) {
-  button.addEventListener(
-    "click",
-    async () => {
-      if (!_armed.has(button)) {
-        button.classList.add("dash-shutdown-btn--confirm");
-        button.textContent = confirmText();
-        button.nextElementSibling.hidden = false;
-        _armed.set(button, setTimeout(() => _disarm(button), CONFIRM_WINDOW_MS));
-        return;
-      }
-      _disarm(button);
-      button.disabled = true;
-      await action();
-      _renderPower();
-    },
-    { signal: _abortController.signal },
-  );
-  button.nextElementSibling.addEventListener("click", () => _disarm(button), { signal: _abortController.signal });
+function _withPassword(card, targetName, run) {
+  const form = card.querySelector(".dash-power-confirm");
+  const input = form.querySelector("input");
+  const signal = _abortController.signal;
+  for (const button of card.querySelectorAll(".dash-power-actions button")) {
+    button.addEventListener("click", () => {
+      const { verb } = ACTIONS[button.dataset.action];
+      form.dataset.action = button.dataset.action;
+      input.placeholder = `Password to ${verb} ${targetName()}`;
+      input.setAttribute("aria-label", input.placeholder);
+      form.querySelector('button[type="submit"]').textContent = `${ACTIONS[button.dataset.action].label}`;
+      card.querySelector(".dash-power-actions").hidden = true;
+      form.hidden = false;
+      input.focus();
+    }, { signal });
+  }
+  form.querySelector('button[type="button"]').addEventListener("click", () => _closeConfirm(card), { signal });
+  form.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") _closeConfirm(card);
+  }, { signal });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const password = input.value;
+    if (!password) return;
+    const action = form.dataset.action;
+    _closeConfirm(card);
+    card.querySelectorAll(".dash-power-actions button").forEach((b) => (b.disabled = true));
+    _busy.add(card);
+    await run(action, password);
+    _busy.delete(card);
+    _renderPower();
+  }, { signal });
 }
 
 function _setMessage(card, text, kind) {
@@ -437,11 +452,19 @@ function _powerCard(id, name) {
     <div class="dash-power-head"><h3></h3><span class="dash-power-badge">…</span></div>
     <p class="dash-power-detail"></p>
     <div class="dash-power-actions">
-      <button class="dash-shutdown-btn"></button>
-      <button class="dash-btn" hidden>Cancel</button>
+      <button class="dash-shutdown-btn dash-shutdown-btn--soft" data-action="reboot"></button>
+      <button class="dash-shutdown-btn" data-action="shutdown"></button>
     </div>
+    <form class="dash-power-confirm" hidden>
+      <input type="password" autocomplete="current-password">
+      <button type="submit" class="dash-shutdown-btn"></button>
+      <button type="button" class="dash-btn">Cancel</button>
+    </form>
     <p class="dash-power-msg"></p>`;
   card.querySelector("h3").textContent = name;
+  for (const button of card.querySelectorAll(".dash-power-actions button")) {
+    button.textContent = ACTIONS[button.dataset.action].label + (id === "all" ? " All" : "");
+  }
   return card;
 }
 
@@ -449,12 +472,9 @@ function _buildPower() {
   const grid = _els["dash-power-grid"];
   const cards = _machines.map((m) => {
     const card = _powerCard(m.id, m.name);
-    const button = card.querySelector(".dash-shutdown-btn");
-    button.dataset.label = "Shutdown";
-    button.textContent = "Shutdown";
-    _confirmable(button, () => `Confirm: power off ${m.name}`, async () => {
-      _setMessage(card, `Shutting down ${m.name}…`, null);
-      const result = await shutdownMachine(m.id);
+    _withPassword(card, () => m.name, async (action, password) => {
+      _setMessage(card, `Asking ${m.name} to ${ACTIONS[action].verb}…`, null);
+      const result = await powerMachine(m.id, action, password);
       _setMessage(card, result.message, result.success ? "ok" : "error");
     });
     return card;
@@ -462,14 +482,10 @@ function _buildPower() {
 
   const all = _powerCard("all", "Full System");
   all.querySelector(".dash-power-badge").remove();
-  const allButton = all.querySelector(".dash-shutdown-btn");
-  allButton.dataset.label = "Shutdown All";
-  allButton.textContent = "Shutdown All";
   const online = () => _machines.filter((m) => _powerStates[m.id]?.online);
-  const onlineIds = () => online().map((m) => m.id);
-  _confirmable(allButton, () => `Confirm: power off ${online().map((m) => m.name).join(" + ")}`, async () => {
-    _setMessage(all, "Shutting down…", null);
-    const results = await shutdownAll(onlineIds());
+  _withPassword(all, () => online().map((m) => m.name).join(" + "), async (action, password) => {
+    _setMessage(all, `Asking ${online().map((m) => m.name).join(" + ")} to ${ACTIONS[action].verb}…`, null);
+    const results = await powerAll(online().map((m) => m.id), action, password);
     const failed = results.filter((r) => !r.success);
     _setMessage(
       all,
@@ -506,23 +522,35 @@ function _renderPower() {
       detail.textContent = s ? `Last seen as ${s.hostname}` : "No power node seen (powerNode.py not running?)";
     }
 
-    const button = card.querySelector(".dash-shutdown-btn");
-    const allowed = state.online && s?.can_shutdown;
-    if (!_armed.has(button)) button.disabled = !allowed;
-    button.title = !state.online
-      ? `${m.name} is offline`
-      : !s?.can_shutdown
-        ? `${m.name} has no permission to power off (add the sudoers rule, see powerNode.py)`
-        : "";
+    for (const button of card.querySelectorAll(".dash-power-actions button")) {
+      const { verb, can } = ACTIONS[button.dataset.action];
+      const why = !state.online
+        ? `${m.name} is offline`
+        : s?.password_set === undefined
+          ? `Update powerNode.py on ${m.name} to ${verb} it from here`
+          : !s.password_set
+            ? `${m.name} has no power password: run scripts/setup_power.sh on it`
+            : !s[can]
+              ? `${m.name} has no permission to ${verb}: run scripts/setup_power.sh on it`
+              : "";
+      if (!_busy.has(card)) button.disabled = !!why;
+      button.title = why;
+    }
   }
   const allDetail = grid.querySelector('[data-machine="all"] .dash-power-detail');
   if (allDetail) {
     const left = _machines.filter((m) => !_powerStates[m.id]?.online).map((m) => m.name);
     allDetail.textContent = left.length ? `${left.join(", ")} not included: no power node seen` : "";
   }
-  const allButton = grid.querySelector('[data-machine="all"] .dash-shutdown-btn');
-  if (allButton && !_armed.has(allButton)) {
-    allButton.disabled = !_machines.some((m) => _powerStates[m.id]?.online && _powerStates[m.id]?.status?.can_shutdown);
+  const allCard = grid.querySelector('[data-machine="all"]');
+  if (allCard && !_busy.has(allCard)) {
+    for (const button of allCard.querySelectorAll(".dash-power-actions button")) {
+      const { can } = ACTIONS[button.dataset.action];
+      button.disabled = !_machines.some((m) => {
+        const st = _powerStates[m.id];
+        return st?.online && st.status?.password_set && st.status?.[can];
+      });
+    }
   }
 }
 
@@ -603,8 +631,7 @@ export function destroyDashboard() {
   destroyLogsView();
   clearInterval(_freshnessTimer);
   _freshnessTimer = null;
-  _armed.forEach((timeout) => clearTimeout(timeout));
-  _armed.clear();
+  _busy.clear();
   if (_abortController) {
     _abortController.abort();
     _abortController = null;
