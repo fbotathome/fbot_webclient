@@ -655,6 +655,22 @@ export function watchNeckListeners(onStatus) {
   return watchTopicNodes(TOPICS.neckControl.name, "subscribers", onStatus);
 }
 
+const _simEstop = createTopic("/isaac/emergency_button", "std_msgs/Bool");
+const _emergencyButton = createTopic("/emergency_button", "std_msgs/Bool");
+
+export function publishSimEstop(released) {
+  const message = new ROSLIB.Message({ data: released });
+  for (const delay of [0, 300, 1000]) setTimeout(() => _simEstop.publish(message), delay);
+}
+
+export function subscribeEmergencyButton(callback) {
+  return trackSubscription(_emergencyButton, (msg) => callback(msg.data));
+}
+
+export function watchSimEstop(onStatus) {
+  return watchTopicNodes(_simEstop.name, "subscribers", onStatus);
+}
+
 /** rosbridge connection state: callback(true|false) now and on every change. */
 export function onConnectionChange(callback) {
   const up = () => callback(true);
