@@ -295,6 +295,12 @@
     color: #fff;
 }
 
+.labeler-gallery-action.danger {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: var(--danger-foreground);
+}
+
 .labeler-gallery-action:active:not(:disabled) {
     transform: scale(0.96);
 }
@@ -407,9 +413,9 @@
     line-height: 16px;
 }
 
-.labeler-gallery-grid.selecting .labeler-gallery-item.saved {
-    opacity: 0.35;
-    cursor: default;
+.labeler-gallery-item.saved.selected .labeler-gallery-check {
+    background: var(--primary);
+    color: var(--primary-foreground);
 }
 
 .labeler-split-tag {

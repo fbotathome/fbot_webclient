@@ -70,6 +70,7 @@ let _longPressTimer = null;
 let _swallowNextClick = false;
 let _saveCallback = null;
 let _clearCallback = null;
+let _deleteCallback = null;
 
 
 export function initView() {
@@ -96,6 +97,7 @@ export function initView() {
     _els.selectAllBtn     = document.getElementById("labeler-gallery-select-all");
     _els.saveBtn          = document.getElementById("labeler-gallery-save");
     _els.clearBtn         = document.getElementById("labeler-gallery-clear");
+    _els.deleteBtn        = document.getElementById("labeler-gallery-delete");
     _els.roboflowStatus   = document.getElementById("labeler-roboflow-status");
     _els.path             = document.getElementById("labeler-path");
     _els.uploadBtn        = document.getElementById("labeler-upload");
@@ -132,6 +134,7 @@ export function initView() {
     _els.selectAllBtn.addEventListener("click", _onSelectAllClick);
     _els.saveBtn.addEventListener("click", _onSaveClick);
     _els.clearBtn.addEventListener("click", _onClearClick);
+    _els.deleteBtn.addEventListener("click", _onDeleteClick);
     _els.galleryGrid.addEventListener("click", _onGridClick);
     _els.galleryGrid.addEventListener("pointerdown", _onGridPointerDown);
     _els.galleryGrid.addEventListener("pointerup", _cancelLongPress);
@@ -398,6 +401,13 @@ export function removeUnsaved() {
     _renderGallery();
 }
 
+export function removeFromGallery(ids) {
+    for (let i = _captures.length - 1; i >= 0; i--) {
+        if (ids.includes(_captures[i].id)) _captures.splice(i, 1);
+    }
+    _renderGallery();
+}
+
 export function clearGallery() {
     _captures.length = 0;
     _isSelecting = false;
@@ -427,6 +437,10 @@ export function setClearCallback(fn) {
     _clearCallback = fn;
 }
 
+export function setDeleteCallback(fn) {
+    _deleteCallback = fn;
+}
+
 function _pendingIds() {
     return _captures.filter((c) => !c.saved).map((c) => c.id);
 }
@@ -438,16 +452,16 @@ function _onSelectClick() {
 }
 
 function _onSelectAllClick() {
-    const pending = _pendingIds();
-    const allSelected = _isSelecting && _selected.size === pending.length;
+    const allSelected = _isSelecting && _selected.size === _captures.length;
     _isSelecting = true;
     _selected.clear();
-    if (!allSelected) pending.forEach((id) => _selected.add(id));
+    if (!allSelected) _captures.forEach((c) => _selected.add(c.id));
     _syncGallery();
 }
 
 function _onSaveClick() {
-    const ids = [..._selected];
+    const pending = _pendingIds();
+    const ids = [..._selected].filter((id) => pending.includes(id));
     if (ids.length === 0) return;
     _isSelecting = false;
     _syncGallery();
@@ -458,6 +472,15 @@ function _onClearClick() {
     _clearCallback?.();
 }
 
+function _onDeleteClick() {
+    const ids = [..._selected];
+    if (ids.length === 0) return;
+    _deleteCallback?.(ids, () => {
+        _isSelecting = false;
+        _syncGallery();
+    });
+}
+
 function _itemFromEvent(event) {
     const el = event.target.closest(".labeler-gallery-item");
     if (!el) return null;
@@ -465,7 +488,6 @@ function _itemFromEvent(event) {
 }
 
 function _toggleSelected(item) {
-    if (item.saved) return;
     if (!_selected.delete(item.id)) _selected.add(item.id);
     _syncGallery();
 }
@@ -484,7 +506,7 @@ function _onGridPointerDown(event) {
     _cancelLongPress();
     _swallowNextClick = false;
     const item = _itemFromEvent(event);
-    if (!item || item.saved || _isSelecting) return;
+    if (!item || _isSelecting) return;
     _longPressTimer = setTimeout(() => {
         _longPressTimer = null;
         _swallowNextClick = true;
@@ -539,9 +561,9 @@ function _syncGallery() {
 
     const pending = _pendingIds();
     for (const id of [..._selected]) {
-        if (!pending.includes(id)) _selected.delete(id);
+        if (!_captures.some((c) => c.id === id)) _selected.delete(id);
     }
-    if (pending.length === 0) _isSelecting = false;
+    if (_captures.length === 0) _isSelecting = false;
     if (!_isSelecting) _selected.clear();
 
     _els.galleryEmpty.style.display = _captures.length === 0 ? "flex" : "none";
@@ -560,14 +582,18 @@ function _syncGallery() {
         _els.galleryTitle.textContent = "Gallery";
     }
 
-    const allSelected = _isSelecting && _selected.size === pending.length;
+    const allSelected = _isSelecting && _selected.size === _captures.length;
+    const toSave = [..._selected].filter((id) => pending.includes(id)).length;
     _els.selectBtn.textContent = _isSelecting ? "Cancel" : "Select";
-    _els.selectBtn.style.display = pending.length > 0 ? "" : "none";
+    _els.selectBtn.style.display = _captures.length > 0 ? "" : "none";
     _els.selectAllBtn.textContent = allSelected ? "Deselect all" : "Select all";
-    _els.selectAllBtn.style.display = pending.length > 0 ? "" : "none";
-    _els.saveBtn.textContent = _selected.size > 0 ? `Save (${_selected.size})` : "Save";
+    _els.selectAllBtn.style.display = _captures.length > 0 ? "" : "none";
+    _els.saveBtn.textContent = toSave > 0 ? `Save (${toSave})` : "Save";
     _els.saveBtn.style.display = _isSelecting ? "" : "none";
-    _els.saveBtn.disabled = _selected.size === 0;
+    _els.saveBtn.disabled = toSave === 0;
+    _els.deleteBtn.textContent = _selected.size > 0 ? `Delete (${_selected.size})` : "Delete";
+    _els.deleteBtn.style.display = _isSelecting ? "" : "none";
+    _els.deleteBtn.disabled = _selected.size === 0;
     _els.clearBtn.style.display = !_isSelecting && pending.length > 0 ? "" : "none";
 
     _els.statTrain.textContent = _captures.filter((c) => c.split === "train").length;

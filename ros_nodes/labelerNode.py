@@ -19,6 +19,7 @@ Protocolo JSON (request):
   { "action": "save",            "ids": ["<str>", ...] }
   { "action": "gallery_list",    "round": "<str>", "offset": <int> }
   { "action": "discard_unsaved", "round": "<str>" }
+  { "action": "delete",          "ids": ["<str>", ...] }     pendentes e fotos salvas (e a anotação delas)
   { "action": "rounds" }
   { "action": "status" }                                  Roboflow configurado, datasets, modelos, job
   { "action": "upload",          "round": "<str>", "labels": <bool> }   fotos (e anotações do modelo) → Roboflow
@@ -35,6 +36,7 @@ Protocolo JSON (response):
     "errors": [{"id": "<str>", "error": "<str>"}] }
   { "action": "gallery_list",    "success": true, "round": "<str>", "items": [<item>, ...], "offset": <int>, "total": <int> }
   { "action": "discard_unsaved", "success": true, "round": "<str>" }
+  { "action": "delete",          "success": <bool>, "deleted": ["<str>", ...], "errors": [{"id", "error"}] }
   { "action": "rounds",          "success": true,
     "rounds": [{"name": "<str>", "train": <int>, "valid": <int>, "labeled": <int>}] }
   { "action": "status",          "success": true, "roboflow": {"configured": <bool>, "project": "<str>"|null,
@@ -298,6 +300,31 @@ class Dataset:
                 errors.append({"id": item_id, "error": str(exc)})
         return saved, errors
 
+    def delete(self, ids: list) -> tuple[list[str], list[dict]]:
+        deleted, errors = [], []
+        for item_id in ids:
+            try:
+                entry = next((e for e in self._pending if e["id"] == item_id), None)
+                if entry is not None:
+                    self._pending.remove(entry)
+                else:
+                    parts = str(item_id).split("/")
+                    if (len(parts) != 3 or not ROUND_NAME.fullmatch(parts[0]) or parts[1] not in SPLITS
+                            or not CAPTURE_NAME.fullmatch(parts[2])):
+                        raise ValueError("Foto não encontrada")
+                    path = os.path.join(self._root, *parts)
+                    if not os.path.isfile(path):
+                        raise ValueError("Foto não encontrada")
+                    os.remove(path)
+                    self._thumbs = {k: v for k, v in self._thumbs.items() if k[0] != path}
+                    label = os.path.join(self._root, "_labels", parts[0], parts[1], f"{parts[2]}.json")
+                    if os.path.isfile(label):
+                        os.remove(label)
+                deleted.append(item_id)
+            except Exception as exc:
+                errors.append({"id": item_id, "error": str(exc)})
+        return deleted, errors
+
     def discard_pending(self, round_name: str):
         self._pending = [e for e in self._pending if e["round"] != round_name]
 
@@ -364,6 +391,7 @@ class LabelerNode(Node):
             "save":            self._handle_save,
             "gallery_list":    self._handle_gallery_list,
             "discard_unsaved": self._handle_discard_unsaved,
+            "delete":          self._handle_delete,
             "rounds":          self._handle_rounds,
             "status":          self._handle_status,
             "upload":          self._handle_upload,
@@ -443,6 +471,15 @@ class LabelerNode(Node):
         round_name = _round_name(req.get("round"))
         self._dataset.discard_pending(round_name)
         self._respond({"action": "discard_unsaved", "success": True, "round": round_name})
+
+    def _handle_delete(self, req: dict):
+        ids = req.get("ids")
+        if not isinstance(ids, list):
+            raise ValueError("Campo 'ids' ausente")
+        deleted, errors = self._dataset.delete(ids)
+        for item_id in deleted:
+            self.get_logger().info(f"Apagado: {item_id}")
+        self._respond({"action": "delete", "success": not errors, "deleted": deleted, "errors": errors})
 
     def _handle_rounds(self, req: dict):
         self._respond({"action": "rounds", "success": True, "rounds": self._dataset.rounds()})

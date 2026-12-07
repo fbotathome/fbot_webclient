@@ -149,6 +149,15 @@ function _onResponse(data) {
     LabelerView.setStatus(false, data.error ?? `${data.action} refused`);
   }
 
+  if (data.action === "delete") {
+    if (data.deleted?.length) {
+      LabelerView.removeFromGallery(data.deleted);
+      publishLabelerRequest({ action: "rounds" });
+    }
+    if (data.success) LabelerView.setStatus(true, `Deleted ${data.deleted.length}`);
+    else LabelerView.setStatus(false, `${data.errors.length} not deleted: ${data.errors[0].error}`);
+  }
+
   if (data.action === "discard_unsaved" && data.success && data.round === LabelerView.getCurrentRound()) {
     LabelerView.removeUnsaved();
   }
@@ -157,6 +166,17 @@ function _onResponse(data) {
 function _onSaveSelected(ids) {
   LabelerView.setStatus(true, "Saving…");
   publishLabelerRequest({ action: "save", ids });
+}
+
+function _onDeleteSelected(ids, done) {
+  const saved = ids.filter((id) => !id.startsWith("pending:")).length;
+  const message = saved > 0
+    ? `Delete ${ids.length} photos? ${saved} saved in the dataset will be removed from disk.`
+    : `Delete ${ids.length} unsaved captures?`;
+  if (!window.confirm(message)) return;
+  done();
+  LabelerView.setStatus(true, "Deleting…");
+  publishLabelerRequest({ action: "delete", ids });
 }
 
 function _onDiscardUnsaved() {
@@ -170,6 +190,7 @@ export function initLabeler() {
   LabelerView.setShutterCallback(_onCapture);
   LabelerView.setSaveCallback(_onSaveSelected);
   LabelerView.setClearCallback(_onDiscardUnsaved);
+  LabelerView.setDeleteCallback(_onDeleteSelected);
   LabelerView.setRoundCallback(_loadRound);
   LabelerView.setPipelineCallbacks(PIPELINE_CALLBACKS);
 
