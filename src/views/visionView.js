@@ -48,8 +48,11 @@ function _setStream(which, topic) {
       img.src = streamUrl(topic);
     }, STREAM_RETRY_MS);
   };
+  img.onload = () => {
+    if (stream.topic === topic) img.style.display = "block";
+  };
+  img.style.display = "none";
   img.src = streamUrl(topic);
-  img.style.display = "block";
 }
 
 function _stopStream(which) {
@@ -59,6 +62,7 @@ function _stopStream(which) {
   Object.assign(stream, { topic: null, failed: false, retry: null });
   if (img) {
     img.onerror = null;
+    img.onload = null;
     img.removeAttribute("src"); // closes the MJPEG connection
     img.style.display = "none";
   }
