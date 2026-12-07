@@ -335,11 +335,11 @@ function _machineGroup(m) {
 }
 
 function _renderMachineCards() {
-  const local = _machines.find((m) => {
+  const local = _machines.filter((m) => {
     const hostname = _powerStates[m.id]?.status?.hostname;
     return !!hostname && hostname === _status?.hostname;
   });
-  _els["dash-local-title"].textContent = local ? local.name : "This computer";
+  _els["dash-local-title"].textContent = local.length ? local.map((m) => m.name).join(" + ") : "This computer";
   for (const m of _machines) {
     const group = _els["dash-cards"].querySelector(`[data-machine="${m.id}"]`);
     if (!group) continue;
