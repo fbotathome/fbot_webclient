@@ -282,6 +282,8 @@
 .task-block-spacer { flex: 1; }
 .task-btn--sm { min-width: 0; padding: 6px 14px; font-size: 13px; }
 .task-comps { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.task-area { margin-top: 10px; color: var(--sidebar-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.task-area:first-child { margin-top: 0; }
 
 .task-comp {
   border-radius: calc(var(--radius) - 4px);

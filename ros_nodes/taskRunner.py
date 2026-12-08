@@ -176,6 +176,7 @@ class TaskRunner(Node):
     def __init__(self, config):
         super().__init__("webclient_task_runner")
         self._steps_package = config.get("steps_package", "fbot_behavior")
+        self._steps_repo = config.get("steps_repo", self._steps_package)
         self._start_gap_s = float(config.get("start_gap_s", 2))
         self._components = config.get("components") or {}
         self._tasks = {tid: self._normalize_task(tid, t) for tid, t in (config.get("tasks") or {}).items()}
@@ -220,7 +221,8 @@ class TaskRunner(Node):
             extra = dict(extra or {})
             argv = [str(a) for a in extra.pop("argv", [])]
             entries.append({"id": cid, "args": _clean_args(extra), "argv": argv})
-        return {"name": task.get("name", task_id), "components": entries, "steps": task.get("steps") or []}
+        return {"name": task.get("name", task_id), "components": entries, "steps": task.get("steps") or [],
+                "branch": task.get("branch")}
 
     # Install checks
 
@@ -792,13 +794,14 @@ class TaskRunner(Node):
                 "name": comp.get("name", cid), "package": comp.get("package"), "launch": comp.get("launch"),
                 "executable": comp.get("executable"), "autostart": comp.get("autostart", True),
                 "problem": self._installed["components"].get(cid), "arg_info": arg_info.get(cid),
-                "custom": bool(comp.get("custom")),
+                "custom": bool(comp.get("custom")), "area": comp.get("area") or "Other",
             }
             for cid, comp in self._components.items()
         }
         tasks = [
             {
                 "id": tid, "name": task["name"], "components": task["components"],
+                "branch": task["branch"] and {"repo": self._steps_repo, "name": task["branch"]},
                 "steps": [{"name": s.get("name", s["executable"]), "executable": s["executable"],
                            "ok": s["executable"] in self._installed["executables"]} for s in task["steps"]],
             }

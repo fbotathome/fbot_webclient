@@ -111,7 +111,9 @@ function _editScope() {
 function _entries() {
   const task = _task();
   const list = _mode === "launches"
-    ? Object.keys(_status?.components || {}).map((id) => ({ id, args: {}, argv: [] }))
+    ? Object.entries(_status?.components || {})
+      .map(([id, meta], i) => ({ id, args: {}, argv: [], area: meta.area, i }))
+      .sort((a, b) => _areaOrder(a.area) - _areaOrder(b.area) || a.i - b.i)
     : task?.components || [];
   const edits = _edits[_editScope()] || {};
   return list.map((c) => {
@@ -121,8 +123,13 @@ function _entries() {
       if (value === "") delete effective[name];
       else effective[name] = value;
     }
-    return { id: c.id, configArgs: c.args, edits: own, effective, argv: c.argv };
+    return { id: c.id, configArgs: c.args, edits: own, effective, argv: c.argv, area: c.area };
   });
+}
+
+function _areaOrder(area) {
+  const areas = [...new Set(Object.values(_status?.components || {}).map((m) => m.area))];
+  return areas.indexOf(area);
 }
 
 function _effectiveArgs(cid) {

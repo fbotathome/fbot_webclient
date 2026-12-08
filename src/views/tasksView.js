@@ -57,7 +57,7 @@ export function initTasksView(handlers) {
     "task-output-clear", "task-output", "task-output-jump", "task-output-note", "task-mode", "task-layout",
     "task-list-col", "task-comp-num", "task-comp-title", "task-custom", "task-custom-pkg", "task-pkg-list",
     "task-custom-file", "task-file-list", "task-custom-args", "task-custom-start", "task-custom-hint", "task-add",
-    "task-steps-block", "task-stdin", "task-stdin-text", "task-stdin-send",
+    "task-steps-block", "task-stdin", "task-stdin-text", "task-stdin-send", "task-branch",
   ]) {
     _els[id] = document.getElementById(id);
   }
@@ -388,7 +388,12 @@ function _renderComponents(task, entries, components, running, last, online, pen
   if (key !== _rowsKey) {
     _rowsKey = key;
     _rows = new Map(entries.map((e) => [e.id, _buildRow(e.id)]));
-    _els["task-comps"].replaceChildren(...[..._rows.values()].map((r) => r.li));
+    _els["task-comps"].replaceChildren(
+      ...entries.flatMap((e, i) => {
+        const li = _rows.get(e.id).li;
+        return !task.id && e.area !== entries[i - 1]?.area ? [el("li", "task-area", e.area), li] : [li];
+      }),
+    );
   }
   if (!entries.length) {
     _els["task-comps"].replaceChildren(el("li", "task-list-empty", task.id ? "This task has no components" : "No components"));
@@ -513,6 +518,14 @@ function _renderSteps(task, components, online, running, last, pending) {
  *         openEditor, entries: [{ id, configArgs, edits, effective, argv }] for the selected task,
  *         or for every component in "launches" }
  */
+function _branchWarning(expected, repos) {
+  if (!expected || !repos) return "";
+  const repo = repos.find((r) => r.name === expected.repo);
+  if (!repo || repo.branch === expected.name) return "";
+  const now = repo.branch ? `it is on ${repo.branch}` : "its branch is unknown";
+  return `This task runs from ${expected.repo} ${expected.name}, but ${now}. Switch it under Branches and build it before running the steps.`;
+}
+
 export function renderTasks({ mode, online, status, selectedId, filter, pending, openEditor, entries }) {
   const running = (online && status?.running) || {};
   const tasks = status?.tasks || [];
@@ -557,6 +570,7 @@ export function renderTasks({ mode, online, status, selectedId, filter, pending,
   _els["task-subtitle"].textContent = launches
     ? "Start any component on its own, without a task"
     : task ? `${task.components.length} components · ${task.steps.length} step${task.steps.length === 1 ? "" : "s"}` : "";
+  _els["task-branch"].textContent = launches ? "" : _branchWarning(task?.branch, status?.repos?.list);
 
   if (task) {
     const ids = task.components.map((c) => c.id);
